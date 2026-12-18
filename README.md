@@ -1,12 +1,12 @@
 # Mantis UI
 
-Mantis is an original, lightweight Roblox client UI library with a soft green accent, compact navigation, and a small, consistent Luau API.
+Mantis is an original Roblox client UI library with a matte-black visual system, restrained monochrome accents, animated navigation, layered window depth, and a consistent Luau API.
 
 ## Features
 
 - Resizable, draggable window with a configurable visibility hotkey.
 - Sidebar tabs and grouped sections.
-- Toggle, slider, dropdown, input, keybind, button, label, paragraph, divider, and accent-preset controls.
+- Toggle, slider, dropdown, input, keybind, button, label, paragraph, divider, status, progress, and key-gate controls.
 - Dark and light themes, custom accent colors, and window opacity.
 - Toast notifications.
 - Element flags and a simple in-memory configuration snapshot API.
@@ -29,7 +29,7 @@ local Window = Mantis:CreateWindow({
     Title = "Mantis",
     Subtitle = "Your interface",
     Theme = "Dark",
-    Accent = Color3.fromRGB(151, 224, 112),
+    Accent = Color3.fromRGB(225, 227, 234),
     Opacity = 0.97,
     ToggleKey = Enum.KeyCode.RightShift,
 })
@@ -173,7 +173,7 @@ Sections support `Side = 1` or `Side = 2` for a two-column page layout. A search
 | `Section:AddInput(options)` | `Title, Placeholder, Default, Flag, Callback` |
 | `Section:AddKeybind(options)` | `Title, Default, Flag, Callback` |
 | `Section:AddButton(options)` | `Title, Callback` |
-| `Section:AddColorPicker(options)` | `Title, Default, Flag, Callback` |
+| `Section:AddColorPicker(options)` | `Title, Default, Flag, Callback` |\n| `Section:AddStatus(options)` | `Title, Text, Color`; returns `Set(text, color)` and `Get()` |\n| `Section:AddProgress(options)` | `Title, Default, Callback`; returns `Set(number)` and `Get()` |\n| `Section:AddKeyGate(options)` | `Title, Description, Placeholder, ButtonText, Verify, OnSuccess, OnFailure`; returns `GetKey()`, `IsVerified()`, `SetStatus()`, and `Reset()` |
 | `Section:AddLabel(text)` | Plain text |
 | `Section:AddParagraph({Title, Content})` | Heading and wrapped body |
 | `Section:AddDivider()` | Horizontal separator |
@@ -182,7 +182,23 @@ Dropdowns accept `Multi = true` to store a list of selected values. Use `dropdow
 
 The color control cycles through a small set of built-in accent presets. It is not a free-form color wheel.
 
-### Configuration
+#
+
+### Key gate integration
+
+`Section:AddKeyGate` builds a key-entry and verification status component. The `Verify(key)` callback must return `true, message` or `false, message`. It may yield, so remote verification can run without freezing the interface.
+
+The library does not decide whether a key is valid. For a real license system:
+
+1. Send the key to a server-owned validation handler.
+2. Validate it on the server or through your trusted backend.
+3. Keep API secrets and signing credentials on the server.
+4. Rate-limit attempts and re-check authorization on protected server actions.
+5. Never grant access just because a client UI reports success.
+
+A complete client-side example using a `ValidateMantisKey` RemoteFunction contract is in [examples/Showcase.client.lua](examples/Showcase.client.lua). The RemoteFunction must be created and implemented by your own server code; this repository does not assume a particular key backend API.
+
+## Configuration
 
 Mantis deliberately does not write files or use executor-only persistence APIs. Your host script can store a snapshot using its own approved persistence layer:
 
@@ -195,7 +211,7 @@ Window:LoadConfig(snapshot)
 
 ## Version
 
-Current version: **2.0.0**
+Current version: **2.1.0**
 
 ## License
 
