@@ -623,16 +623,26 @@ function Mantis:CreateWindow(options)
         }, sidebar)
         corner(tabButton, 8)
 
-        local tabIcon = makeText(tabButton, tabOptions.Icon or "◇", 15, palette.Muted, {
-            Position = UDim2.fromOffset(10, 0),
-            Size = UDim2.fromOffset(22, 39),
+        local iconPlate = create("Frame", {
+            Name = "IconPlate",
+            Position = UDim2.fromOffset(7, 6),
+            Size = UDim2.fromOffset(27, 27),
+            BackgroundColor3 = palette.SurfaceAlt,
+            BackgroundTransparency = 0.2,
+            BorderSizePixel = 0,
+        }, tabButton)
+        corner(iconPlate, 7)
+        outline(iconPlate, palette.Border, 0.72)
+
+        local tabIcon = makeText(iconPlate, tabOptions.Icon or "•", 14, palette.Muted, {
+            Size = UDim2.fromScale(1, 1),
             TextXAlignment = Enum.TextXAlignment.Center,
             Font = Enum.Font.GothamMedium,
         })
 
         local tabText = makeText(tabButton, tabTitle, 11, palette.Muted, {
-            Position = UDim2.fromOffset(39, 0),
-            Size = UDim2.new(1, -45, 1, 0),
+            Position = UDim2.fromOffset(43, 0),
+            Size = UDim2.new(1, -49, 1, 0),
             Font = Enum.Font.GothamMedium,
         })
 
