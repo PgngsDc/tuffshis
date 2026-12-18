@@ -278,7 +278,19 @@ local function Split(str, sep)
     return out
 end
 
-local Assets = { BaseURL = "https://n1xvare.github.io/Mantis-docs/lib-assets/", Folder = "Mantis", Version = "1", Cache = {} }
+local Assets = {
+    BaseURL = "https://n1xvare.github.io/Mantis-docs/lib-assets/",
+    URLs = {
+        ["checker.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/checker-Ky9zz72jSDx1VTQC85m4JyXTm5KMj1.png",
+        ["glow.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/glow-4INMRIbPErwKC8WourGwxXttO2FxTT.png",
+        ["icons.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/icons-0Ce5PJRUa0seo4lIfFEQqSK82cuTRA.png",
+        ["shadow.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/shadow-pTVX5f3ci20UxJLGdUHu3Wfh21WSRx.png",
+        ["Mantis.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/Mantis-lZNucH0YrBzlBUZqonNDTmJY7ehMy6.png",
+    },
+    Folder = "Mantis",
+    Version = "2",
+    Cache = {}
+}
 Mantis.Assets = Assets
 local function Asset(name)
     if Assets.Cache[name] then return Assets.Cache[name] end
@@ -290,7 +302,7 @@ local function Asset(name)
         if not isfolder(Assets.Folder) then makefolder(Assets.Folder) end
         if not isfolder(dir) then makefolder(dir) end
         if not isfile(path) then
-            local data = game:HttpGet(Assets.BaseURL .. name)
+            local data = game:HttpGet(Assets.URLs[name] or (Assets.BaseURL .. name))
             if not data or #data < 64 then error("download failed") end
             writefile(path, data)
         end
