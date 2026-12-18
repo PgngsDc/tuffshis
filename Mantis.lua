@@ -188,11 +188,13 @@ function Mantis:CreateWindow(options)
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
         Size = options.Size or UDim2.fromOffset(680, 470),
+        BackgroundColor3 = palette.Background,
         BackgroundTransparency = 1 - opacity,
         BorderSizePixel = 0,
         ClipsDescendants = true,
     }, gui)
     corner(windowFrame, 12)
+    bindColor(windowFrame, "BackgroundColor3", "Background")
     local windowStroke = outline(windowFrame, palette.Border, 0.2)
 
     local topbar = create("Frame", {
@@ -209,6 +211,7 @@ function Mantis:CreateWindow(options)
         BorderSizePixel = 0,
     }, topbar)
     corner(brandMark, 8)
+    bindAccent(brandMark, "BackgroundColor3")
 
     makeText(brandMark, "M", 14, Color3.fromRGB(20, 30, 20), {
         Size = UDim2.fromScale(1, 1),
@@ -419,6 +422,7 @@ function Mantis:CreateWindow(options)
             ZIndex = 102,
         }, card)
         corner(stripe, 2)
+        bindAccent(stripe, "BackgroundColor3")
 
         makeText(card, config.Title or "Mantis", 12, palette.Text, {
             Position = UDim2.fromOffset(14, 10),
