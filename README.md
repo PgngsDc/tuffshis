@@ -116,6 +116,12 @@ local Window = Mantis:CreateWindow({
 | `Window:SetTheme("Dark" or "Light")` | Change the theme |
 | `Window:SetAccent(Color3)` | Change the accent |
 | `Window:SetOpacity(number)` | Set window opacity |
+| `Window:SetSize(width, height)` | Set window dimensions in pixels |
+| `Window:GetSize()` | Return width and height |
+| `Window:SetScale(number)` | Scale the interface from 0.5 to 1.6 |
+| `Window:GetScale()` | Read interface scale |
+| `Window:Bind(control, key)` | Bind a toggle control to an Enum.KeyCode |
+| `Window:Unbind(control)` | Remove a control hotkey |
 | `Window:SetTitle(string)` | Change the title |
 | `Window:SetSubtitle(string)` | Change the subtitle |
 | `Window:Notify({Title, Content, Duration})` | Show a notification |
