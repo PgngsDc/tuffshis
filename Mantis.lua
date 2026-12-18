@@ -15,15 +15,15 @@ local TweenService = game:GetService("TweenService")
 
 local THEMES = {
     Dark = {
-        Background = Color3.fromRGB(17, 21, 19),
-        Surface = Color3.fromRGB(24, 30, 26),
-        SurfaceAlt = Color3.fromRGB(31, 38, 33),
-        SurfaceHover = Color3.fromRGB(39, 48, 41),
-        Text = Color3.fromRGB(235, 241, 235),
-        Muted = Color3.fromRGB(151, 163, 153),
-        Border = Color3.fromRGB(57, 69, 59),
-        Track = Color3.fromRGB(55, 65, 57),
-        Input = Color3.fromRGB(20, 26, 22),
+        Background = Color3.fromRGB(8, 8, 10),
+        Surface = Color3.fromRGB(13, 13, 16),
+        SurfaceAlt = Color3.fromRGB(19, 19, 23),
+        SurfaceHover = Color3.fromRGB(27, 27, 32),
+        Text = Color3.fromRGB(239, 239, 242),
+        Muted = Color3.fromRGB(137, 138, 146),
+        Border = Color3.fromRGB(39, 39, 46),
+        Track = Color3.fromRGB(34, 34, 40),
+        Input = Color3.fromRGB(10, 10, 13),
     },
     Light = {
         Background = Color3.fromRGB(241, 245, 241),
@@ -38,7 +38,7 @@ local THEMES = {
     },
 }
 
-local DEFAULT_ACCENT = Color3.fromRGB(151, 224, 112)
+local DEFAULT_ACCENT = Color3.fromRGB(218, 220, 226)
 
 local function create(className, properties, parent)
     local object = Instance.new(className)
@@ -184,6 +184,18 @@ function Mantis:CreateWindow(options)
         DisplayOrder = 50,
     }, player:WaitForChild("PlayerGui"))
 
+    local windowShadow = create("Frame", {
+        Name = "WindowDepth",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 9),
+        Size = options.Size or UDim2.fromOffset(680, 470),
+        BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+        BackgroundTransparency = 0.28,
+        BorderSizePixel = 0,
+        ZIndex = 0,
+    }, gui)
+    corner(windowShadow, 16)
+
     local windowFrame = create("Frame", {
         Name = "Window",
         AnchorPoint = Vector2.new(0.5, 0.5),
@@ -195,6 +207,13 @@ function Mantis:CreateWindow(options)
         ClipsDescendants = true,
     }, gui)
     corner(windowFrame, 12)
+    create("UIGradient", {
+        Rotation = 90,
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(15, 15, 19)),
+            ColorSequenceKeypoint.new(1, palette.Background),
+        }),
+    }, windowFrame)
     bindColor(windowFrame, "BackgroundColor3", "Background")
     local scaleObject = create("UIScale", {Scale = 1}, windowFrame)
     local windowStroke = outline(windowFrame, palette.Border, 0.2)
@@ -750,13 +769,19 @@ function Mantis:CreateWindow(options)
         local function selectTab()
             closePopup()
             for _, entry in ipairs(pages) do
-                entry.Page.Visible = entry == tab
-                entry.ActiveBar.Visible = entry == tab
-                entry.Text.TextColor3 = entry == tab and palette.Text or palette.Muted
-                entry.Icon.TextColor3 = entry == tab and accent or palette.Muted
-                entry.Button.BackgroundTransparency = entry == tab and 0 or 1
-                entry.Button.BackgroundColor3 = entry == tab and palette.SurfaceAlt or palette.Surface
+                local selected = entry == tab
+                entry.Page.Visible = selected
+                entry.ActiveBar.Visible = selected
+                entry.Text.TextColor3 = selected and palette.Text or palette.Muted
+                entry.Icon.TextColor3 = selected and accent or palette.Muted
+                entry.Button.BackgroundTransparency = selected and 0 or 1
+                entry.Button.BackgroundColor3 = selected and palette.SurfaceAlt or palette.Surface
+                tween(entry.ActiveBar, 0.2, {
+                    Size = UDim2.fromOffset(selected and 3 or 0, 20),
+                })
             end
+            page.CanvasPosition = Vector2.new(0, 10)
+            tween(page, 0.22, {CanvasPosition = Vector2.new(0, 0)})
         end
 
         table.insert(pages, {
@@ -767,6 +792,21 @@ function Mantis:CreateWindow(options)
             ActiveBar = activeBar,
         })
 
+        track(tabButton.MouseEnter:Connect(function()
+            if not page.Visible then
+                tween(tabButton, 0.14, {
+                    BackgroundTransparency = 0.35,
+                    BackgroundColor3 = palette.SurfaceHover,
+                })
+                tween(tabIcon, 0.14, {TextColor3 = palette.Text})
+            end
+        end))
+        track(tabButton.MouseLeave:Connect(function()
+            if not page.Visible then
+                tween(tabButton, 0.14, {BackgroundTransparency = 1})
+                tween(tabIcon, 0.14, {TextColor3 = palette.Muted})
+            end
+        end))
         track(tabButton.Activated:Connect(selectTab))
         if #pages == 1 then selectTab() end
 
@@ -787,7 +827,29 @@ function Mantis:CreateWindow(options)
             }, sectionParent)
             bindColor(sectionFrame, "BackgroundColor3", "Surface")
             corner(sectionFrame, 9)
-            outline(sectionFrame, palette.Border, 0.5)
+            outline(sectionFrame, palette.Border, 0.42)
+            local sectionHighlight = create("Frame", {
+                Name = "TopEdge",
+                Position = UDim2.fromOffset(10, 0),
+                Size = UDim2.new(1, -20, 0, 1),
+                BackgroundColor3 = Color3.fromRGB(112, 112, 124),
+                BackgroundTransparency = 0.78,
+                BorderSizePixel = 0,
+            }, sectionFrame)
+            corner(sectionHighlight, 1)
+            local baseSectionPosition = sectionFrame.Position
+            track(sectionFrame.MouseEnter:Connect(function()
+                tween(sectionFrame, 0.16, {
+                    BackgroundColor3 = palette.SurfaceAlt,
+                    Position = baseSectionPosition - UDim2.fromOffset(0, 1),
+                })
+            end))
+            track(sectionFrame.MouseLeave:Connect(function()
+                tween(sectionFrame, 0.16, {
+                    BackgroundColor3 = palette.Surface,
+                    Position = baseSectionPosition,
+                })
+            end))
 
             create("UIPadding", {
                 PaddingTop = UDim.new(0, 13),
