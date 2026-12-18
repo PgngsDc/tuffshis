@@ -1,10 +1,10 @@
--- Mantis UI v2.0.0
+-- Mantis UI v2.1.0
 -- Original, MIT-licensed Roblox client UI library.
 -- Studio: place this file in a ModuleScript and require it from a LocalScript.
 -- Remote loading is intentionally left to the host application.
 
 local Mantis = {
-    Version = "2.0.0",
+    Version = "2.1.0",
     Flags = {},
     Options = {},
 }
