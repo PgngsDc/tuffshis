@@ -149,7 +149,7 @@ function Mantis:CreateWindow(options)
     local player = Players.LocalPlayer
     assert(player, "Mantis must be created from a client LocalScript")
 
-    local palette = THEMES[options.Theme or "Dark"] or THEMES.Dark
+    local palette = table.clone(THEMES[options.Theme or "Dark"] or THEMES.Dark)
     local accent = options.Accent or DEFAULT_ACCENT
     local opacity = math.clamp(tonumber(options.Opacity) or 0.97, 0.2, 1)
     local connections = {}
@@ -310,7 +310,37 @@ function Mantis:CreateWindow(options)
 
     function window:SetTheme(themeName)
         assert(THEMES[themeName], "Theme must be 'Dark' or 'Light'")
-        palette = THEMES[themeName]
+        local previous = table.clone(palette)
+        for key, value in pairs(THEMES[themeName]) do
+            palette[key] = value
+        end
+
+        -- Recolor every existing object that used a theme token. This also
+        -- catches buttons and labels created by controls after the window.
+        for _, object in ipairs(gui:GetDescendants()) do
+            if object:IsA("GuiObject") then
+                if object.BackgroundColor3 == previous.Background then object.BackgroundColor3 = palette.Background
+                elseif object.BackgroundColor3 == previous.Surface then object.BackgroundColor3 = palette.Surface
+                elseif object.BackgroundColor3 == previous.SurfaceAlt then object.BackgroundColor3 = palette.SurfaceAlt
+                elseif object.BackgroundColor3 == previous.SurfaceHover then object.BackgroundColor3 = palette.SurfaceHover
+                elseif object.BackgroundColor3 == previous.Track then object.BackgroundColor3 = palette.Track
+                elseif object.BackgroundColor3 == previous.Input then object.BackgroundColor3 = palette.Input end
+            end
+            if object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox") then
+                if object.TextColor3 == previous.Text then object.TextColor3 = palette.Text
+                elseif object.TextColor3 == previous.Muted then object.TextColor3 = palette.Muted end
+            end
+            if object:IsA("TextBox") and object.PlaceholderColor3 == previous.Muted then
+                object.PlaceholderColor3 = palette.Muted
+            end
+            if object:IsA("UIStroke") and object.Color == previous.Border then
+                object.Color = palette.Border
+            end
+            if object:IsA("ScrollingFrame") and object.ScrollBarImageColor3 == previous.Track then
+                object.ScrollBarImageColor3 = palette.Track
+            end
+        end
+
         for _, binding in ipairs(colorBindings) do
             if binding.Object and binding.Object.Parent then
                 binding.Object[binding.Property] = palette[binding.Token]
@@ -431,6 +461,9 @@ function Mantis:CreateWindow(options)
                 Mantis.Options[flag] = nil
                 Mantis.Flags[flag] = nil
             end
+        end
+        if Mantis.DefaultWindow == window then
+            Mantis.DefaultWindow = nil
         end
         gui:Destroy()
     end
@@ -716,6 +749,7 @@ function Mantis:CreateWindow(options)
                 config = config or {}
                 control.Value = initialValue
                 control.Flag = config.Flag
+                control.Window = window
 
                 function control:Get()
                     return control.Value
@@ -786,7 +820,7 @@ function Mantis:CreateWindow(options)
                 end))
 
                 registerControl(config, control, value, setValue)
-                setValue(value, config.FireOnInit ~= true)
+                setValue(value, config.FireOnInit == false)
                 return control
             end
 
@@ -891,7 +925,7 @@ function Mantis:CreateWindow(options)
                 end))
 
                 registerControl(config, control, tonumber(config.Default) or minimum, setValue)
-                setValue(control.Value, config.FireOnInit ~= true)
+                setValue(control.Value, config.FireOnInit == false)
                 return control
             end
 
@@ -944,9 +978,13 @@ function Mantis:CreateWindow(options)
                 local function redraw()
                     trigger.Text = tostring(config.Title or "Dropdown") .. "   ·   " .. selectedText() .. "   ▾"
                     for option, button in pairs(optionButtons) do
-                        button.TextColor3 = (config.Multi and table.find(selected, option))
-                            or (not config.Multi and selected == option) and accent
-                            or palette.Text
+                        local isSelected
+                        if config.Multi then
+                            isSelected = table.find(selected, option) ~= nil
+                        else
+                            isSelected = selected == option
+                        end
+                        button.TextColor3 = isSelected and accent or palette.Text
                     end
                 end
 
@@ -1030,7 +1068,7 @@ function Mantis:CreateWindow(options)
 
                 registerControl(config, control, selected, setValue)
                 rebuild()
-                setValue(selected, config.FireOnInit ~= true)
+                setValue(selected, config.FireOnInit == false)
                 return control
             end
 
@@ -1186,11 +1224,13 @@ function Mantis:CreateWindow(options)
         return self:CreateTab(tabOptions)
     end
 
-    windowFrame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+    track(windowFrame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
         if not destroyed then
             windowStroke.Transparency = math.clamp(0.65 - opacity * 0.4, 0.15, 0.55)
         end
-    end)
+    end))
+
+    Mantis.DefaultWindow = window
 
     -- Expose a simple, safe in-memory configuration API. Persistence is left
     -- to the host game so this module works in standard Studio as well.
@@ -1210,10 +1250,6 @@ function Mantis:CreateWindow(options)
                 control:Set(value, true)
             end
         end
-    end
-
-    function window:Notify(config)
-        return window.Notify(self, config)
     end
 
     return window
