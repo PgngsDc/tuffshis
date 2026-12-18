@@ -8,10 +8,49 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
-local Mantis = require(ReplicatedStorage:WaitForChild("Mantis"))
-local validateKey = ReplicatedStorage:WaitForChild("ValidateMantisKey")
 
-assert(validateKey:IsA("RemoteFunction"), "ValidateMantisKey must be a RemoteFunction")
+-- Resolve dependencies without an unbounded WaitForChild yield. The module may
+-- live directly in ReplicatedStorage or inside a folder such as Modules.
+local function resolveReplicatedObject(name, expectedClass, timeout)
+    local deadline = os.clock() + (timeout or 10)
+
+    repeat
+        local direct = ReplicatedStorage:FindFirstChild(name)
+        if direct and direct:IsA(expectedClass) then
+            return direct
+        end
+
+        local nested = ReplicatedStorage:FindFirstChild(name, true)
+        if nested and nested:IsA(expectedClass) then
+            return nested
+        end
+
+        task.wait(0.1)
+    until os.clock() >= deadline
+
+    local existing = ReplicatedStorage:FindFirstChild(name, true)
+    if existing then
+        error(("[Mantis] Found %s at %s, but expected a %s."):format(
+            name,
+            existing:GetFullName(),
+            expectedClass
+        ), 2)
+    end
+
+    error(("[Mantis] Could not find %s (%s) under ReplicatedStorage after %d seconds. " ..
+        "Add it to ReplicatedStorage or a folder inside it, then check spelling and capitalization.")
+        :format(name, expectedClass, timeout or 10), 2)
+end
+
+local moduleScript = resolveReplicatedObject("Mantis", "ModuleScript", 10)
+local requireOk, Mantis = pcall(require, moduleScript)
+if not requireOk then
+    error("[Mantis] The ModuleScript was found, but require() failed:\\n" .. tostring(Mantis), 2)
+end
+assert(type(Mantis) == "table" and type(Mantis.CreateWindow) == "function",
+    "[Mantis] The ModuleScript must return the Mantis library table.")
+
+local validateKey = resolveReplicatedObject("ValidateMantisKey", "RemoteFunction", 10)
 
 local Window = Mantis:CreateWindow({
     Title = "MANTIS",
