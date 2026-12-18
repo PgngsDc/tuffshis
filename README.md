@@ -1,0 +1,180 @@
+# Mantis UI
+
+Mantis is an original, lightweight Roblox client UI library with a soft green accent, compact navigation, and a small, consistent Luau API.
+
+## Features
+
+- Resizable, draggable window with a configurable visibility hotkey.
+- Sidebar tabs and grouped sections.
+- Toggle, slider, dropdown, input, keybind, button, label, paragraph, divider, and accent-preset controls.
+- Dark and light themes, custom accent colors, and window opacity.
+- Toast notifications.
+- Element flags and a simple in-memory configuration snapshot API.
+- Callback errors are isolated and reported with `warn`.
+- Mouse and touch interaction support.
+
+## Roblox Studio installation
+
+1. Create a **ModuleScript** named `Mantis` inside `ReplicatedStorage`.
+2. Paste the contents of `Mantis.lua` into that ModuleScript.
+3. Create a **LocalScript** in `StarterPlayer > StarterPlayerScripts`.
+4. Use the example below.
+5. Press Play. The default visibility key is **Right Shift**.
+
+```lua
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Mantis = require(ReplicatedStorage:WaitForChild("Mantis"))
+
+local Window = Mantis:CreateWindow({
+    Title = "Mantis",
+    Subtitle = "Your interface",
+    Theme = "Dark",
+    Accent = Color3.fromRGB(151, 224, 112),
+    Opacity = 0.97,
+    ToggleKey = Enum.KeyCode.RightShift,
+})
+
+local Main = Window:CreateTab({Title = "Main"})
+local Player = Main:CreateSection({Title = "Player settings"})
+
+Player:AddToggle({
+    Title = "Enabled",
+    Default = true,
+    Flag = "enabled",
+    Callback = function(value)
+        print("Enabled:", value)
+    end,
+})
+
+Player:AddSlider({
+    Title = "Speed",
+    Min = 0,
+    Max = 100,
+    Step = 1,
+    Default = 50,
+    Flag = "speed",
+    Callback = function(value)
+        print("Speed:", value)
+    end,
+})
+
+Player:AddDropdown({
+    Title = "Mode",
+    Options = {"Default", "Smooth", "Instant"},
+    Default = "Default",
+    Flag = "mode",
+    Callback = function(value)
+        print("Mode:", value)
+    end,
+})
+
+Player:AddButton({
+    Title = "Say hello",
+    Callback = function()
+        Window:Notify({
+            Title = "Mantis",
+            Content = "Hello from your interface.",
+        })
+    end,
+})
+```
+
+## GitHub loading
+
+The raw file URL is:
+
+`https://raw.githubusercontent.com/PgngsDc/tuffshis/main/Mantis.lua`
+
+A remote loader only works in a client environment that explicitly provides both `game:HttpGet` and `loadstring`. These are not standard Roblox Studio LocalScript APIs. In Studio, use the ModuleScript installation above. Only load code you trust.
+
+```lua
+local URL = "https://raw.githubusercontent.com/PgngsDc/tuffshis/main/Mantis.lua"
+local source = game:HttpGet(URL)
+local Mantis = assert(loadstring(source))()
+```
+
+## API
+
+### Window
+
+```lua
+local Window = Mantis:CreateWindow({
+    Title = "Mantis",
+    Subtitle = "Optional subtitle",
+    Theme = "Dark", -- "Dark" or "Light"
+    Accent = Color3.fromRGB(151, 224, 112),
+    Opacity = 0.97, -- 0.2 to 1
+    ToggleKey = Enum.KeyCode.RightShift,
+    Size = UDim2.fromOffset(680, 470),
+})
+```
+
+| Method | Purpose |
+| --- | --- |
+| `Window:CreateTab({Title})` | Create a sidebar tab |
+| `Window:CreatePage({Title})` | Alias for CreateTab |
+| `Window:SetTheme("Dark" or "Light")` | Change the theme |
+| `Window:SetAccent(Color3)` | Change the accent |
+| `Window:SetOpacity(number)` | Set window opacity |
+| `Window:SetTitle(string)` | Change the title |
+| `Window:SetSubtitle(string)` | Change the subtitle |
+| `Window:Notify({Title, Content, Duration})` | Show a notification |
+| `Window:SetVisible(boolean)` | Set visibility |
+| `Window:IsVisible()` | Read visibility |
+| `Window:Toggle()` | Toggle visibility |
+| `Window:GetConfig()` | Return a snapshot of flagged values |
+| `Window:LoadConfig(table)` | Apply a config snapshot silently |
+| `Window:ClosePopups()` | Close open dropdowns |
+| `Window:Destroy()` | Disconnect listeners and remove the UI |
+
+### Tabs and sections
+
+```lua
+local Tab = Window:CreateTab({Title = "Main"})
+local Section = Tab:CreateSection({Title = "Settings"})
+```
+
+### Elements
+
+All controls return a control object. Controls with values support:
+
+- `control:Get()` to read the current value.
+- `control:Set(value, silent)` to update it. Pass `true` as the second argument to skip the callback.
+- `control.Value` to read the current value.
+- `Flag = "unique_name"` to register the value in `Mantis.Flags`, `Mantis.Options`, and `Window.Flags`.
+
+| Method | Important options |
+| --- | --- |
+| `Section:AddToggle(options)` | `Title, Default, Flag, Callback` |
+| `Section:AddSlider(options)` | `Title, Min, Max, Step, Default, Flag, Callback` |
+| `Section:AddDropdown(options)` | `Title, Options, Default, Multi, Flag, Callback` |
+| `Section:AddInput(options)` | `Title, Placeholder, Default, Flag, Callback` |
+| `Section:AddKeybind(options)` | `Title, Default, Flag, Callback` |
+| `Section:AddButton(options)` | `Title, Callback` |
+| `Section:AddColorPicker(options)` | `Title, Default, Flag, Callback` |
+| `Section:AddLabel(text)` | Plain text |
+| `Section:AddParagraph({Title, Content})` | Heading and wrapped body |
+| `Section:AddDivider()` | Horizontal separator |
+
+Dropdowns accept `Multi = true` to store a list of selected values. Use `dropdown:SetOptions(newOptions, optionalDefault)` to replace the available options.
+
+The color control cycles through a small set of built-in accent presets. It is not a free-form color wheel.
+
+### Configuration
+
+Mantis deliberately does not write files or use executor-only persistence APIs. Your host script can store a snapshot using its own approved persistence layer:
+
+```lua
+local snapshot = Window:GetConfig()
+Window:LoadConfig(snapshot)
+```
+
+`GetConfig()` returns values for elements with a `Flag`. `LoadConfig()` applies matching values without firing callbacks.
+
+## Version
+
+Current version: **2.0.0**
+
+## License
+
+MIT. See [LICENSE](LICENSE).
