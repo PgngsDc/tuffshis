@@ -1361,6 +1361,208 @@ function Mantis:CreateWindow(options)
                 return control
             end
 
+            function section:AddStatus(config)
+                config = config or {}
+                local row = create("Frame", {
+                    Size = UDim2.new(1, 0, 0, 32),
+                    BackgroundColor3 = palette.SurfaceAlt,
+                    BorderSizePixel = 0,
+                }, sectionFrame)
+                bindColor(row, "BackgroundColor3", "SurfaceAlt")
+                corner(row, 7)
+
+                local dot = create("Frame", {
+                    Position = UDim2.fromOffset(10, 12),
+                    Size = UDim2.fromOffset(8, 8),
+                    BackgroundColor3 = config.Color or Color3.fromRGB(145, 145, 155),
+                    BorderSizePixel = 0,
+                }, row)
+                corner(dot, 4)
+
+                local name = makeText(row, config.Title or "Status", 11, palette.Text, {
+                    Position = UDim2.fromOffset(26, 0),
+                    Size = UDim2.new(0.52, -26, 1, 0),
+                    Font = Enum.Font.GothamMedium,
+                })
+                local value = makeText(row, config.Text or "Idle", 10, palette.Muted, {
+                    Position = UDim2.new(0.52, 0, 0, 0),
+                    Size = UDim2.new(0.48, -10, 1, 0),
+                    TextXAlignment = Enum.TextXAlignment.Right,
+                })
+
+                local control = {Value = value.Text}
+                function control:Set(nextText, nextColor)
+                    control.Value = tostring(nextText or "")
+                    value.Text = control.Value
+                    if nextColor then
+                        tween(dot, 0.16, {BackgroundColor3 = nextColor})
+                    end
+                end
+                function control:Get()
+                    return control.Value
+                end
+                return control
+            end
+
+            function section:AddProgress(config)
+                config = config or {}
+                local wrapper = create("Frame", {
+                    Size = UDim2.new(1, 0, 0, 43),
+                    BackgroundTransparency = 1,
+                }, sectionFrame)
+                local heading = makeText(wrapper, config.Title or "Progress", 10, palette.Muted, {
+                    Size = UDim2.new(1, -48, 0, 16),
+                })
+                local percent = makeText(wrapper, "0%", 10, palette.Text, {
+                    Position = UDim2.new(1, -44, 0, 0),
+                    Size = UDim2.fromOffset(44, 16),
+                    TextXAlignment = Enum.TextXAlignment.Right,
+                })
+                local trackFrame = create("Frame", {
+                    Position = UDim2.fromOffset(0, 23),
+                    Size = UDim2.new(1, 0, 0, 7),
+                    BackgroundColor3 = palette.Track,
+                    BorderSizePixel = 0,
+                }, wrapper)
+                bindColor(trackFrame, "BackgroundColor3", "Track")
+                corner(trackFrame, 4)
+                local fill = create("Frame", {
+                    Size = UDim2.new(0, 0, 1, 0),
+                    BackgroundColor3 = accent,
+                    BorderSizePixel = 0,
+                }, trackFrame)
+                corner(fill, 4)
+                bindAccent(fill, "BackgroundColor3")
+
+                local control = {Value = 0}
+                function control:Set(nextValue, silent)
+                    local amount = math.clamp(tonumber(nextValue) or 0, 0, 100)
+                    control.Value = amount
+                    percent.Text = string.format("%d%%", math.floor(amount + 0.5))
+                    tween(fill, 0.22, {Size = UDim2.new(amount / 100, 0, 1, 0)})
+                    if not silent then safeCallback(config.Callback, amount) end
+                end
+                function control:Get()
+                    return control.Value
+                end
+                control:Set(config.Default or 0, true)
+                return control
+            end
+
+            function section:AddKeyGate(config)
+                config = config or {}
+                assert(type(config.Verify) == "function",
+                    "AddKeyGate requires a Verify(key) callback")
+
+                local title = makeText(sectionFrame, config.Title or "Access key", 11, palette.Text, {
+                    Size = UDim2.new(1, 0, 0, 18),
+                    Font = Enum.Font.GothamSemibold,
+                })
+                local description = config.Description or "Enter your key to verify access."
+                if description ~= "" then
+                    makeText(sectionFrame, description, 10, palette.Muted, {
+                        Size = UDim2.new(1, 0, 0, 0),
+                        AutomaticSize = Enum.AutomaticSize.Y,
+                        TextWrapped = true,
+                        TextYAlignment = Enum.TextYAlignment.Top,
+                    })
+                end
+
+                local keyInput = create("TextBox", {
+                    Size = UDim2.new(1, 0, 0, 36),
+                    BackgroundColor3 = palette.Input,
+                    BorderSizePixel = 0,
+                    TextColor3 = palette.Text,
+                    PlaceholderColor3 = palette.Muted,
+                    PlaceholderText = config.Placeholder or "Enter license key",
+                    Text = "",
+                    ClearTextOnFocus = false,
+                    Font = Enum.Font.Gotham,
+                    TextSize = 12,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                }, sectionFrame)
+                bindColor(keyInput, "BackgroundColor3", "Input")
+                corner(keyInput, 7)
+                outline(keyInput, palette.Border, 0.5)
+                create("UIPadding", {
+                    PaddingLeft = UDim.new(0, 10),
+                    PaddingRight = UDim.new(0, 10),
+                }, keyInput)
+
+                local verifyButton = makeButton(sectionFrame, config.ButtonText or "Verify key", palette, accent, 35)
+                local status = makeText(sectionFrame, config.IdleText or "Waiting for verification", 10, palette.Muted, {
+                    Size = UDim2.new(1, 0, 0, 18),
+                    TextXAlignment = Enum.TextXAlignment.Center,
+                })
+                local busy = false
+                local accepted = false
+                local control = {}
+
+                local function setStatus(message, color)
+                    status.Text = tostring(message or "")
+                    if color then
+                        tween(status, 0.14, {TextColor3 = color})
+                    end
+                end
+
+                function control:GetKey()
+                    return keyInput.Text
+                end
+                function control:IsVerified()
+                    return accepted
+                end
+                function control:SetStatus(message, color)
+                    setStatus(message, color or palette.Muted)
+                end
+                function control:Reset()
+                    accepted = false
+                    busy = false
+                    verifyButton.Text = config.ButtonText or "Verify key"
+                    verifyButton.Active = true
+                    verifyButton.AutoButtonColor = false
+                    setStatus(config.IdleText or "Waiting for verification", palette.Muted)
+                end
+
+                track(verifyButton.Activated:Connect(function()
+                    if busy then return end
+                    local key = tostring(keyInput.Text or "")
+                    if key:gsub("%s", "") == "" then
+                        setStatus("Enter a key first.", Color3.fromRGB(235, 170, 92))
+                        return
+                    end
+
+                    busy = true
+                    accepted = false
+                    verifyButton.Text = "Checking..."
+                    verifyButton.Active = false
+                    setStatus("Contacting verification service...", palette.Muted)
+
+                    task.spawn(function()
+                        local ok, valid, message = pcall(config.Verify, key)
+                        busy = false
+                        verifyButton.Active = true
+                        verifyButton.Text = config.ButtonText or "Verify key"
+
+                        if not ok then
+                            setStatus("Verification service unavailable.", Color3.fromRGB(235, 105, 105))
+                            warn("[Mantis] Key verification callback failed:", valid)
+                            return
+                        end
+
+                        accepted = valid == true
+                        if accepted then
+                            setStatus(message or "Key accepted.", Color3.fromRGB(112, 205, 143))
+                            safeCallback(config.OnSuccess, key)
+                        else
+                            setStatus(message or "Key was not accepted.", Color3.fromRGB(235, 105, 105))
+                            safeCallback(config.OnFailure, message)
+                        end
+                    end)
+                end))
+
+                return control
+            end
+
             function section:AddKeybind(config)
                 config = config or {}
                 local key = normalizeKey(config.Default or Enum.KeyCode.E)
