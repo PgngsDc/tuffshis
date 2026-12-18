@@ -217,6 +217,13 @@ function Mantis:CreateWindow(options)
     bindColor(windowFrame, "BackgroundColor3", "Background")
     local scaleObject = create("UIScale", {Scale = 1}, windowFrame)
     local windowStroke = outline(windowFrame, palette.Border, 0.2)
+    local function syncWindowDepth()
+        windowShadow.Position = windowFrame.Position + UDim2.fromOffset(0, 9)
+        windowShadow.Size = windowFrame.Size + UDim2.fromOffset(4, 4)
+    end
+    syncWindowDepth()
+    track(windowFrame:GetPropertyChangedSignal("Position"):Connect(syncWindowDepth))
+    track(windowFrame:GetPropertyChangedSignal("Size"):Connect(syncWindowDepth))
 
     local topbar = create("Frame", {
         Name = "Topbar",
@@ -424,6 +431,7 @@ function Mantis:CreateWindow(options)
 
     function window:SetVisible(value)
         windowFrame.Visible = value == true
+        windowShadow.Visible = windowFrame.Visible
         if not windowFrame.Visible then
             closePopup()
         end
@@ -837,17 +845,14 @@ function Mantis:CreateWindow(options)
                 BorderSizePixel = 0,
             }, sectionFrame)
             corner(sectionHighlight, 1)
-            local baseSectionPosition = sectionFrame.Position
             track(sectionFrame.MouseEnter:Connect(function()
                 tween(sectionFrame, 0.16, {
                     BackgroundColor3 = palette.SurfaceAlt,
-                    Position = baseSectionPosition - UDim2.fromOffset(0, 1),
                 })
             end))
             track(sectionFrame.MouseLeave:Connect(function()
                 tween(sectionFrame, 0.16, {
                     BackgroundColor3 = palette.Surface,
-                    Position = baseSectionPosition,
                 })
             end))
 
