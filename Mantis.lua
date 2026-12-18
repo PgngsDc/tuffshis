@@ -1,208 +1,1229 @@
--- Mantis UI v1.0.0 | Original, MIT-licensed Roblox client UI library.
--- Run from a LocalScript. Standard Studio installation: require a ModuleScript.
-local Mantis = {}
-local Defaults = {Title = "Mantis", Accent = {181, 239, 138}, Opacity = 0.95}
+-- Mantis UI v2.0.0
+-- Original, MIT-licensed Roblox client UI library.
+-- Studio: place this file in a ModuleScript and require it from a LocalScript.
+-- Remote loading is intentionally left to the host application.
+
+local Mantis = {
+    Version = "2.0.0",
+    Flags = {},
+    Options = {},
+}
+
 local Players = game:GetService("Players")
-local UIS = game:GetService("UserInputService")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
-local function make(class, props, parent)
-    local object = Instance.new(class)
-    for key, value in pairs(props) do object[key] = value end
+local THEMES = {
+    Dark = {
+        Background = Color3.fromRGB(17, 21, 19),
+        Surface = Color3.fromRGB(24, 30, 26),
+        SurfaceAlt = Color3.fromRGB(31, 38, 33),
+        SurfaceHover = Color3.fromRGB(39, 48, 41),
+        Text = Color3.fromRGB(235, 241, 235),
+        Muted = Color3.fromRGB(151, 163, 153),
+        Border = Color3.fromRGB(57, 69, 59),
+        Track = Color3.fromRGB(55, 65, 57),
+        Input = Color3.fromRGB(20, 26, 22),
+    },
+    Light = {
+        Background = Color3.fromRGB(241, 245, 241),
+        Surface = Color3.fromRGB(255, 255, 255),
+        SurfaceAlt = Color3.fromRGB(232, 239, 232),
+        SurfaceHover = Color3.fromRGB(220, 232, 221),
+        Text = Color3.fromRGB(30, 40, 32),
+        Muted = Color3.fromRGB(100, 115, 102),
+        Border = Color3.fromRGB(203, 216, 204),
+        Track = Color3.fromRGB(205, 217, 206),
+        Input = Color3.fromRGB(247, 250, 247),
+    },
+}
+
+local DEFAULT_ACCENT = Color3.fromRGB(151, 224, 112)
+
+local function create(className, properties, parent)
+    local object = Instance.new(className)
+    for property, value in pairs(properties or {}) do
+        object[property] = value
+    end
     object.Parent = parent
     return object
 end
-local function round(parent, radius)
-    make("UICorner", {CornerRadius = UDim.new(0, radius or 6)}, parent)
+
+local function corner(parent, radius)
+    return create("UICorner", {
+        CornerRadius = UDim.new(0, radius or 8),
+    }, parent)
 end
-local function text(parent, value, size)
-    return make("TextLabel", {BackgroundTransparency = 1, Text = value, TextColor3 = Color3.fromRGB(221, 226, 222), Font = Enum.Font.Gotham, TextSize = size or 12, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(1, 0, 0, 24)}, parent)
+
+local function outline(parent, color, transparency)
+    return create("UIStroke", {
+        Color = color,
+        Transparency = transparency or 0,
+        Thickness = 1,
+    }, parent)
 end
-local function button(parent, value)
-    local b = make("TextButton", {BackgroundColor3 = Color3.fromRGB(35, 41, 37), Text = value, TextColor3 = Color3.fromRGB(225, 233, 226), Font = Enum.Font.Gotham, TextSize = 12, AutoButtonColor = true, Size = UDim2.new(1, 0, 0, 30)}, parent)
-    round(b)
-    return b
+
+local function tween(object, duration, properties)
+    local animation = TweenService:Create(
+        object,
+        TweenInfo.new(duration or 0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+        properties
+    )
+    animation:Play()
+    return animation
+end
+
+local function safeCallback(callback, ...)
+    if type(callback) ~= "function" then
+        return
+    end
+
+    local arguments = table.pack(...)
+    local ok, message = xpcall(function()
+        callback(table.unpack(arguments, 1, arguments.n))
+    end, debug.traceback)
+
+    if not ok then
+        warn("[Mantis] Callback error:\n" .. tostring(message))
+    end
+end
+
+local function makeText(parent, value, size, color, properties)
+    local settings = {
+        BackgroundTransparency = 1,
+        Text = tostring(value or ""),
+        TextColor3 = color,
+        Font = Enum.Font.Gotham,
+        TextSize = size or 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        BorderSizePixel = 0,
+    }
+
+    for key, item in pairs(properties or {}) do
+        settings[key] = item
+    end
+
+    return create("TextLabel", settings, parent)
+end
+
+local function makeButton(parent, value, palette, accent, height)
+    local button = create("TextButton", {
+        BackgroundColor3 = palette.SurfaceAlt,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+        Text = tostring(value or ""),
+        TextColor3 = palette.Text,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 12,
+        Size = UDim2.new(1, 0, 0, height or 34),
+    }, parent)
+
+    corner(button, 7)
+    outline(button, palette.Border, 0.45)
+
+    button.MouseEnter:Connect(function()
+        tween(button, 0.12, {BackgroundColor3 = palette.SurfaceHover})
+    end)
+
+    button.MouseLeave:Connect(function()
+        tween(button, 0.12, {BackgroundColor3 = palette.SurfaceAlt})
+    end)
+
+    return button
+end
+
+local function normalizeKey(key)
+    if typeof(key) == "EnumItem" then
+        return key
+    end
+    if type(key) == "string" and Enum.KeyCode[key] then
+        return Enum.KeyCode[key]
+    end
+    return Enum.KeyCode.RightShift
 end
 
 function Mantis:CreateWindow(options)
     options = options or {}
+
     local player = Players.LocalPlayer
-    assert(player, "Mantis must run on the client from a LocalScript")
-    local accent = options.Accent or Color3.fromRGB(Defaults.Accent[1], Defaults.Accent[2], Defaults.Accent[3])
-    local connections, accentObjects = {}, {}
-    local function track(connection) table.insert(connections, connection); return connection end
-    local function color(object, property) table.insert(accentObjects, {object, property}); object[property] = accent end
-    local gui = make("ScreenGui", {Name = "Mantis", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling}, player:WaitForChild("PlayerGui"))
-    local frame = make("Frame", {Name = "Window", BackgroundColor3 = Color3.fromRGB(20, 24, 22), BackgroundTransparency = 1 - (options.Opacity or Defaults.Opacity), Position = UDim2.new(0.5, -310, 0.5, -210), Size = UDim2.fromOffset(620, 420), ClipsDescendants = true}, gui)
-    round(frame, 9)
-    local stroke = make("UIStroke", {Thickness = 1, Transparency = 0.55}, frame); color(stroke, "Color")
-    local header = make("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), Active = true}, frame)
-    local title = text(header, options.Title or Defaults.Title, 16); title.Position = UDim2.fromOffset(20, 12); title.Size = UDim2.new(1, -80, 0, 28)
-    local close = button(header, "−"); close.Size = UDim2.fromOffset(28, 28); close.Position = UDim2.new(1, -42, 0, 12)
-    track(close.Activated:Connect(function() frame.Visible = false end))
-    local sidebar = make("Frame", {BackgroundColor3 = Color3.fromRGB(16, 20, 18), Position = UDim2.fromOffset(0, 52), Size = UDim2.new(0, 135, 1, -52)}, frame)
-    make("UIPadding", {PaddingTop = UDim.new(0, 12), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, sidebar)
-    make("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, sidebar)
-    local body = make("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(150, 65), Size = UDim2.new(1, -165, 1, -80)}, frame)
+    assert(player, "Mantis must be created from a client LocalScript")
+
+    local palette = THEMES[options.Theme or "Dark"] or THEMES.Dark
+    local accent = options.Accent or DEFAULT_ACCENT
+    local opacity = math.clamp(tonumber(options.Opacity) or 0.97, 0.2, 1)
+    local connections = {}
+    local colorBindings = {}
+    local accentBindings = {}
     local pages = {}
-    local window = {}
-    local dragging, dragStart, startPosition, resizing, resizeStart, startSize
-    track(header.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true; dragStart = input.Position; startPosition = frame.Position
-        end
-    end))
-    local grip = button(frame, "⋰"); grip.Position = UDim2.new(1, -20, 1, -20); grip.Size = UDim2.fromOffset(20, 20)
-    track(grip.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-            resizing = true; resizeStart = input.Position; startSize = frame.AbsoluteSize
-        end
-    end))
-    track(UIS.InputChanged:Connect(function(input)
-        if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
-        if dragging then
-            local delta = input.Position - dragStart
-            frame.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
-        elseif resizing then
-            local delta = input.Position - resizeStart
-            frame.Size = UDim2.fromOffset(math.max(480, startSize.X + delta.X), math.max(320, startSize.Y + delta.Y))
-        end
-    end))
-    track(UIS.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false; resizing = false end
-    end))
-    track(UIS.InputBegan:Connect(function(input, processed)
-        if not processed and input.KeyCode == (options.ToggleKey or Enum.KeyCode.RightShift) then frame.Visible = not frame.Visible end
-    end))
-    function window:SetAccent(value)
-        accent = value
-        for _, item in ipairs(accentObjects) do if item[1].Parent then item[1][item[2]] = value end end
+    local flags = {}
+    local destroyed = false
+    local popup = nil
+
+    local function track(connection)
+        table.insert(connections, connection)
+        return connection
     end
-    function window:SetOpacity(value) frame.BackgroundTransparency = 1 - math.clamp(value, 0.2, 1) end
-    function window:Toggle() frame.Visible = not frame.Visible end
+
+    local function bindColor(object, property, token)
+        table.insert(colorBindings, {Object = object, Property = property, Token = token})
+        object[property] = palette[token]
+    end
+
+    local function bindAccent(object, property)
+        table.insert(accentBindings, {Object = object, Property = property})
+        object[property] = accent
+    end
+
+    local gui = create("ScreenGui", {
+        Name = "MantisUI",
+        ResetOnSpawn = false,
+        IgnoreGuiInset = false,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+        DisplayOrder = 50,
+    }, player:WaitForChild("PlayerGui"))
+
+    local windowFrame = create("Frame", {
+        Name = "Window",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.5),
+        Size = options.Size or UDim2.fromOffset(680, 470),
+        BackgroundTransparency = 1 - opacity,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+    }, gui)
+    corner(windowFrame, 12)
+    local windowStroke = outline(windowFrame, palette.Border, 0.2)
+
+    local topbar = create("Frame", {
+        Name = "Topbar",
+        Size = UDim2.new(1, 0, 0, 58),
+        BackgroundTransparency = 1,
+        Active = true,
+    }, windowFrame)
+
+    local brandMark = create("Frame", {
+        Position = UDim2.fromOffset(18, 17),
+        Size = UDim2.fromOffset(25, 25),
+        BackgroundColor3 = accent,
+        BorderSizePixel = 0,
+    }, topbar)
+    corner(brandMark, 8)
+
+    makeText(brandMark, "M", 14, Color3.fromRGB(20, 30, 20), {
+        Size = UDim2.fromScale(1, 1),
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Font = Enum.Font.GothamBold,
+    })
+
+    local title = makeText(topbar, options.Title or "Mantis", 15, palette.Text, {
+        Position = UDim2.fromOffset(54, 9),
+        Size = UDim2.new(1, -150, 0, 22),
+        Font = Enum.Font.GothamBold,
+    })
+
+    local subtitle = makeText(topbar, options.Subtitle or "LIGHTWEIGHT INTERFACE", 9, palette.Muted, {
+        Position = UDim2.fromOffset(55, 31),
+        Size = UDim2.new(1, -160, 0, 14),
+        Font = Enum.Font.GothamMedium,
+        TextTransparency = 0.1,
+    })
+
+    local hideButton = makeButton(topbar, "—", palette, accent, 29)
+    hideButton.Position = UDim2.new(1, -82, 0, 14)
+    hideButton.Size = UDim2.fromOffset(29, 29)
+    hideButton.TextSize = 16
+
+    local destroyButton = makeButton(topbar, "×", palette, accent, 29)
+    destroyButton.Position = UDim2.new(1, -43, 0, 14)
+    destroyButton.Size = UDim2.fromOffset(29, 29)
+    destroyButton.TextSize = 17
+
+    local sidebar = create("Frame", {
+        Name = "Sidebar",
+        Position = UDim2.fromOffset(0, 58),
+        Size = UDim2.new(0, 158, 1, -58),
+        BorderSizePixel = 0,
+        BackgroundColor3 = palette.Surface,
+    }, windowFrame)
+    bindColor(sidebar, "BackgroundColor3", "Surface")
+
+    create("UIPadding", {
+        PaddingTop = UDim.new(0, 14),
+        PaddingLeft = UDim.new(0, 12),
+        PaddingRight = UDim.new(0, 12),
+        PaddingBottom = UDim.new(0, 12),
+    }, sidebar)
+
+    local navLayout = create("UIListLayout", {
+        Padding = UDim.new(0, 7),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    }, sidebar)
+
+    local content = create("Frame", {
+        Name = "Content",
+        Position = UDim2.fromOffset(158, 58),
+        Size = UDim2.new(1, -158, 1, -58),
+        BackgroundTransparency = 1,
+        ClipsDescendants = true,
+    }, windowFrame)
+
+    local resizeGrip = create("TextButton", {
+        Name = "ResizeGrip",
+        AnchorPoint = Vector2.new(1, 1),
+        Position = UDim2.new(1, -3, 1, -3),
+        Size = UDim2.fromOffset(22, 22),
+        BackgroundTransparency = 1,
+        Text = "◢",
+        TextColor3 = palette.Muted,
+        TextSize = 13,
+        AutoButtonColor = false,
+    }, windowFrame)
+
+    local window = {
+        Gui = gui,
+        Frame = windowFrame,
+        Flags = flags,
+        Options = {},
+    }
+
+    local function closePopup()
+        if popup and popup.Parent then
+            popup.Visible = false
+        end
+        popup = nil
+    end
+
+    function window:ClosePopups()
+        closePopup()
+    end
+
+    function window:SetAccent(value)
+        assert(typeof(value) == "Color3", "Accent must be a Color3")
+        accent = value
+        for _, binding in ipairs(accentBindings) do
+            if binding.Object and binding.Object.Parent then
+                binding.Object[binding.Property] = accent
+            end
+        end
+    end
+
+    function window:SetTheme(themeName)
+        assert(THEMES[themeName], "Theme must be 'Dark' or 'Light'")
+        palette = THEMES[themeName]
+        for _, binding in ipairs(colorBindings) do
+            if binding.Object and binding.Object.Parent then
+                binding.Object[binding.Property] = palette[binding.Token]
+            end
+        end
+        for _, binding in ipairs(accentBindings) do
+            if binding.Object and binding.Object.Parent then
+                binding.Object[binding.Property] = accent
+            end
+        end
+    end
+
+    function window:SetOpacity(value)
+        opacity = math.clamp(tonumber(value) or opacity, 0.2, 1)
+        windowFrame.BackgroundTransparency = 1 - opacity
+    end
+
+    function window:SetTitle(value)
+        title.Text = tostring(value)
+    end
+
+    function window:SetSubtitle(value)
+        subtitle.Text = tostring(value)
+    end
+
+    function window:SetVisible(value)
+        windowFrame.Visible = value == true
+        if not windowFrame.Visible then
+            closePopup()
+        end
+    end
+
+    function window:IsVisible()
+        return windowFrame.Visible
+    end
+
+    function window:Toggle()
+        self:SetVisible(not windowFrame.Visible)
+    end
+
+    function window:Notify(config)
+        config = config or {}
+        local stack = gui:FindFirstChild("Notifications")
+        if not stack then
+            stack = create("Frame", {
+                Name = "Notifications",
+                AnchorPoint = Vector2.new(1, 0),
+                Position = UDim2.new(1, -18, 0, 18),
+                Size = UDim2.fromOffset(300, 0),
+                AutomaticSize = Enum.AutomaticSize.Y,
+                BackgroundTransparency = 1,
+                ZIndex = 100,
+            }, gui)
+            create("UIListLayout", {
+                Padding = UDim.new(0, 8),
+                HorizontalAlignment = Enum.HorizontalAlignment.Right,
+                SortOrder = Enum.SortOrder.LayoutOrder,
+            }, stack)
+        end
+
+        local card = create("Frame", {
+            BackgroundColor3 = palette.Surface,
+            BackgroundTransparency = 0.03,
+            Size = UDim2.fromOffset(290, 74),
+            BorderSizePixel = 0,
+            ZIndex = 101,
+        }, stack)
+        corner(card, 9)
+        outline(card, palette.Border, 0.15)
+
+        local stripe = create("Frame", {
+            BackgroundColor3 = accent,
+            Size = UDim2.new(0, 3, 1, -18),
+            Position = UDim2.fromOffset(0, 9),
+            BorderSizePixel = 0,
+            ZIndex = 102,
+        }, card)
+        corner(stripe, 2)
+
+        makeText(card, config.Title or "Mantis", 12, palette.Text, {
+            Position = UDim2.fromOffset(14, 10),
+            Size = UDim2.new(1, -25, 0, 20),
+            Font = Enum.Font.GothamBold,
+            ZIndex = 102,
+        })
+        makeText(card, config.Content or "", 11, palette.Muted, {
+            Position = UDim2.fromOffset(14, 32),
+            Size = UDim2.new(1, -25, 0, 30),
+            TextWrapped = true,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            ZIndex = 102,
+        })
+
+        card.Position = UDim2.fromOffset(24, 0)
+        tween(card, 0.2, {Position = UDim2.fromOffset(0, 0)})
+
+        task.delay(math.max(1, tonumber(config.Duration) or 3.5), function()
+            if card.Parent then
+                tween(card, 0.16, {BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 0)})
+                task.wait(0.18)
+                if card.Parent then card:Destroy() end
+            end
+        end)
+
+        return card
+    end
+
     function window:Destroy()
-        for _, connection in ipairs(connections) do connection:Disconnect() end
+        if destroyed then return end
+        destroyed = true
+        for _, connection in ipairs(connections) do
+            connection:Disconnect()
+        end
+        table.clear(connections)
+        table.clear(flags)
+        for flag in pairs(Mantis.Options) do
+            if Mantis.Options[flag] and Mantis.Options[flag].Window == window then
+                Mantis.Options[flag] = nil
+                Mantis.Flags[flag] = nil
+            end
+        end
         gui:Destroy()
     end
+
+    track(hideButton.Activated:Connect(function()
+        window:SetVisible(false)
+    end))
+
+    track(destroyButton.Activated:Connect(function()
+        window:Destroy()
+    end))
+
+    -- Dragging and resizing use the same input stream for mouse and touch.
+    local dragInput
+    local dragStart
+    local dragPosition
+    local resizeInput
+    local resizeStart
+    local resizeSize
+
+    track(topbar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+            dragStart = input.Position
+            dragPosition = windowFrame.Position
+        end
+    end))
+
+    track(resizeGrip.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            resizeInput = input
+            resizeStart = input.Position
+            resizeSize = windowFrame.AbsoluteSize
+        end
+    end))
+
+    track(UserInputService.InputChanged:Connect(function(input)
+        if dragInput and (input == dragInput or input.UserInputType == Enum.UserInputType.MouseMovement) then
+            local delta = input.Position - dragStart
+            windowFrame.Position = UDim2.new(
+                dragPosition.X.Scale, dragPosition.X.Offset + delta.X,
+                dragPosition.Y.Scale, dragPosition.Y.Offset + delta.Y
+            )
+        elseif resizeInput and (input == resizeInput or input.UserInputType == Enum.UserInputType.MouseMovement) then
+            local delta = input.Position - resizeStart
+            local camera = workspace.CurrentCamera
+            local viewport = camera and camera.ViewportSize or Vector2.new(1200, 800)
+            local width = math.clamp(resizeSize.X + delta.X, 460, math.max(460, viewport.X - 24))
+            local height = math.clamp(resizeSize.Y + delta.Y, 330, math.max(330, viewport.Y - 24))
+            windowFrame.Size = UDim2.fromOffset(width, height)
+        end
+    end))
+
+    track(UserInputService.InputEnded:Connect(function(input)
+        if input == dragInput or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragInput = nil
+        end
+        if input == resizeInput or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            resizeInput = nil
+        end
+    end))
+
+    local toggleKey = normalizeKey(options.ToggleKey or Enum.KeyCode.RightShift)
+    track(UserInputService.InputBegan:Connect(function(input, processed)
+        if destroyed or processed or UserInputService:GetFocusedTextBox() then return end
+        if input.KeyCode == toggleKey then
+            window:Toggle()
+        end
+    end))
+
     function window:CreateTab(tabOptions)
         tabOptions = tabOptions or {}
-        local tabButton = button(sidebar, tabOptions.Title or "Tab")
-        local page = make("ScrollingFrame", {BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, Visible = #pages == 0}, body)
-        make("UIListLayout", {Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder}, page)
-        make("UIPadding", {PaddingBottom = UDim.new(0, 12), PaddingRight = UDim.new(0, 6)}, page)
-        table.insert(pages, page)
+        local tabTitle = tostring(tabOptions.Title or "Tab")
+
+        local tabButton = create("TextButton", {
+            Name = "Tab_" .. tabTitle,
+            Size = UDim2.new(1, 0, 0, 36),
+            BackgroundColor3 = palette.Surface,
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Text = "",
+            AutoButtonColor = false,
+        }, sidebar)
+        corner(tabButton, 7)
+
+        local tabText = makeText(tabButton, tabTitle, 12, palette.Muted, {
+            Position = UDim2.fromOffset(12, 0),
+            Size = UDim2.new(1, -18, 1, 0),
+            Font = Enum.Font.GothamMedium,
+        })
+
+        local activeBar = create("Frame", {
+            BackgroundColor3 = accent,
+            Position = UDim2.fromOffset(0, 8),
+            Size = UDim2.fromOffset(3, 20),
+            BorderSizePixel = 0,
+            Visible = false,
+        }, tabButton)
+        corner(activeBar, 2)
+        bindAccent(activeBar, "BackgroundColor3")
+
+        local page = create("ScrollingFrame", {
+            Name = "Page_" .. tabTitle,
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            ScrollBarThickness = 3,
+            ScrollBarImageColor3 = accent,
+            CanvasSize = UDim2.new(),
+            AutomaticCanvasSize = Enum.AutomaticSize.Y,
+            Visible = #pages == 0,
+        }, content)
+        bindAccent(page, "ScrollBarImageColor3")
+
+        create("UIPadding", {
+            PaddingTop = UDim.new(0, 16),
+            PaddingLeft = UDim.new(0, 17),
+            PaddingRight = UDim.new(0, 17),
+            PaddingBottom = UDim.new(0, 18),
+        }, page)
+
+        create("UIListLayout", {
+            Padding = UDim.new(0, 13),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+        }, page)
+
+        local tab = {
+            Button = tabButton,
+            Page = page,
+        }
+
         local function selectTab()
-            for _, other in ipairs(pages) do other.Visible = other == page end
+            closePopup()
+            for _, entry in ipairs(pages) do
+                entry.Page.Visible = entry == tab
+                entry.ActiveBar.Visible = entry == tab
+                entry.Text.TextColor3 = entry == tab and palette.Text or palette.Muted
+                entry.Button.BackgroundTransparency = entry == tab and 0 or 1
+                if entry == tab then
+                    entry.Button.BackgroundColor3 = palette.SurfaceAlt
+                end
+            end
         end
+
+        table.insert(pages, {
+            Page = page,
+            Button = tabButton,
+            Text = tabText,
+            ActiveBar = activeBar,
+        })
+
         track(tabButton.Activated:Connect(selectTab))
-        local tab = {}
+        if #pages == 1 then selectTab() end
+
         function tab:CreateSection(sectionOptions)
             sectionOptions = sectionOptions or {}
-            local container = make("Frame", {BackgroundColor3 = Color3.fromRGB(27, 32, 29), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y}, page)
-            round(container)
-            make("UIPadding", {PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}, container)
-            make("UIListLayout", {Padding = UDim.new(0, 9), SortOrder = Enum.SortOrder.LayoutOrder}, container)
-            text(container, sectionOptions.Title or "Section", 13)
-            local section = {}
-            function section:AddLabel(value) return text(container, value) end
+
+            local sectionFrame = create("Frame", {
+                Name = "Section",
+                Size = UDim2.new(1, 0, 0, 0),
+                AutomaticSize = Enum.AutomaticSize.Y,
+                BackgroundColor3 = palette.Surface,
+                BorderSizePixel = 0,
+            }, page)
+            bindColor(sectionFrame, "BackgroundColor3", "Surface")
+            corner(sectionFrame, 9)
+            outline(sectionFrame, palette.Border, 0.5)
+
+            create("UIPadding", {
+                PaddingTop = UDim.new(0, 13),
+                PaddingBottom = UDim.new(0, 13),
+                PaddingLeft = UDim.new(0, 13),
+                PaddingRight = UDim.new(0, 13),
+            }, sectionFrame)
+
+            create("UIListLayout", {
+                Padding = UDim.new(0, 9),
+                SortOrder = Enum.SortOrder.LayoutOrder,
+            }, sectionFrame)
+
+            local heading = makeText(sectionFrame, sectionOptions.Title or "Section", 12, palette.Text, {
+                Size = UDim2.new(1, 0, 0, 20),
+                Font = Enum.Font.GothamBold,
+            })
+
+            local section = {
+                Frame = sectionFrame,
+                Heading = heading,
+            }
+
+            function section:Set(value)
+                heading.Text = tostring(value)
+            end
+
+            function section:AddLabel(value)
+                local label = makeText(sectionFrame, value, 11, palette.Muted, {
+                    Size = UDim2.new(1, 0, 0, 22),
+                    TextWrapped = true,
+                })
+                local control = {}
+                function control:Set(nextValue) label.Text = tostring(nextValue) end
+                function control:Get() return label.Text end
+                return control
+            end
+
+            function section:AddParagraph(config)
+                config = config or {}
+                local paragraph = create("Frame", {
+                    Size = UDim2.new(1, 0, 0, 0),
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    BackgroundColor3 = palette.SurfaceAlt,
+                    BorderSizePixel = 0,
+                }, sectionFrame)
+                bindColor(paragraph, "BackgroundColor3", "SurfaceAlt")
+                corner(paragraph, 7)
+
+                create("UIPadding", {
+                    PaddingTop = UDim.new(0, 9),
+                    PaddingBottom = UDim.new(0, 9),
+                    PaddingLeft = UDim.new(0, 10),
+                    PaddingRight = UDim.new(0, 10),
+                }, paragraph)
+
+                local layout = create("UIListLayout", {
+                    Padding = UDim.new(0, 4),
+                }, paragraph)
+
+                local paragraphTitle = makeText(paragraph, config.Title or "Information", 11, palette.Text, {
+                    Size = UDim2.new(1, 0, 0, 18),
+                    Font = Enum.Font.GothamBold,
+                })
+                local paragraphBody = makeText(paragraph, config.Content or "", 11, palette.Muted, {
+                    Size = UDim2.new(1, 0, 0, 0),
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextWrapped = true,
+                    TextYAlignment = Enum.TextYAlignment.Top,
+                })
+
+                local control = {}
+                function control:Set(nextConfig)
+                    nextConfig = nextConfig or {}
+                    paragraphTitle.Text = tostring(nextConfig.Title or paragraphTitle.Text)
+                    paragraphBody.Text = tostring(nextConfig.Content or "")
+                end
+                return control
+            end
+
+            function section:AddDivider()
+                local divider = create("Frame", {
+                    Size = UDim2.new(1, 0, 0, 1),
+                    BackgroundColor3 = palette.Border,
+                    BorderSizePixel = 0,
+                }, sectionFrame)
+                bindColor(divider, "BackgroundColor3", "Border")
+                return divider
+            end
+
             function section:AddButton(config)
-                local b = button(container, config.Title or "Button")
-                track(b.Activated:Connect(function() if config.Callback then config.Callback() end end))
-                return b
+                config = config or {}
+                local button = makeButton(sectionFrame, config.Title or "Button", palette, accent, 34)
+                local control = {}
+
+                function control:Set(value)
+                    button.Text = tostring(value)
+                end
+
+                function control:Get()
+                    return button.Text
+                end
+
+                track(button.Activated:Connect(function()
+                    safeCallback(config.Callback)
+                end))
+
+                control.Instance = button
+                return control
             end
+
+            local function registerControl(config, control, initialValue, setter)
+                config = config or {}
+                control.Value = initialValue
+                control.Flag = config.Flag
+
+                function control:Get()
+                    return control.Value
+                end
+
+                function control:Set(value, silent)
+                    setter(value, silent == true)
+                end
+
+                if config.Flag then
+                    local flag = tostring(config.Flag)
+                    assert(not flags[flag], "Duplicate Mantis flag: " .. flag)
+                    flags[flag] = control
+                    window.Flags[flag] = initialValue
+                    Mantis.Flags[flag] = initialValue
+                    Mantis.Options[flag] = control
+                end
+
+                return control
+            end
+
             function section:AddToggle(config)
+                config = config or {}
                 local value = config.Default == true
-                local b = button(container, "")
-                local label = text(b, config.Title or "Toggle"); label.Position = UDim2.fromOffset(10, 3); label.Size = UDim2.new(1, -50, 1, -6)
-                local indicator = make("Frame", {Size = UDim2.fromOffset(26, 14), Position = UDim2.new(1, -36, 0.5, -7)}, b); round(indicator, 7)
-                local knob = make("Frame", {BackgroundColor3 = Color3.fromRGB(230, 240, 233), Size = UDim2.fromOffset(10, 10)}, indicator); round(knob, 5)
+                local row = makeButton(sectionFrame, "", palette, accent, 36)
+                row.Text = ""
+
+                local label = makeText(row, config.Title or "Toggle", 12, palette.Text, {
+                    Position = UDim2.fromOffset(11, 0),
+                    Size = UDim2.new(1, -62, 1, 0),
+                })
+
+                local switch = create("Frame", {
+                    Position = UDim2.new(1, -43, 0.5, -9),
+                    Size = UDim2.fromOffset(32, 18),
+                    BackgroundColor3 = palette.Track,
+                    BorderSizePixel = 0,
+                }, row)
+                corner(switch, 10)
+
+                local knob = create("Frame", {
+                    Position = UDim2.fromOffset(3, 3),
+                    Size = UDim2.fromOffset(12, 12),
+                    BackgroundColor3 = Color3.fromRGB(248, 250, 248),
+                    BorderSizePixel = 0,
+                }, switch)
+                corner(knob, 8)
+
                 local control = {}
-                function control:Set(nextValue)
+                local function setValue(nextValue, silent)
                     value = nextValue == true
-                    indicator.BackgroundColor3 = value and accent or Color3.fromRGB(65, 74, 68)
-                    knob.Position = UDim2.fromOffset(value and 14 or 2, 2)
-                    if config.Callback then config.Callback(value) end
+                    control.Value = value
+                    tween(switch, 0.14, {
+                        BackgroundColor3 = value and accent or palette.Track,
+                    })
+                    tween(knob, 0.14, {
+                        Position = UDim2.fromOffset(value and 17 or 3, 3),
+                    })
+                    if config.Flag then
+                        window.Flags[config.Flag] = value
+                        Mantis.Flags[config.Flag] = value
+                    end
+                    if not silent then safeCallback(config.Callback, value) end
                 end
-                track(b.Activated:Connect(function() control:Set(not value) end))
-                track(indicator:GetPropertyChangedSignal("Parent"):Connect(function() end))
-                control:Set(value)
-                function control:Get() return value end
+
+                track(row.Activated:Connect(function()
+                    setValue(not value, false)
+                end))
+
+                registerControl(config, control, value, setValue)
+                setValue(value, config.FireOnInit ~= true)
                 return control
             end
+
             function section:AddSlider(config)
-                local min, max = config.Min or 0, config.Max or 100
-                assert(max > min, "Slider Max must be greater than Min")
-                local step = config.Step or 1
-                assert(step > 0, "Slider Step must be positive")
-                local value = math.clamp(config.Default or min, min, max)
-                local row = make("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 43)}, container)
-                local label = text(row, "")
-                local bar = make("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.fromRGB(58, 67, 61), Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 4)}, row); round(bar)
-                local fill = make("Frame", {BorderSizePixel = 0, Size = UDim2.fromScale(0, 1)}, bar); color(fill, "BackgroundColor3"); round(fill)
-                local control, active = {}, false
-                function control:Set(nextValue)
-                    value = math.clamp(min + math.floor((nextValue - min) / step + 0.5) * step, min, max)
-                    label.Text = (config.Title or "Slider") .. "   " .. tostring(value)
-                    fill.Size = UDim2.fromScale((value - min) / (max - min), 1)
-                    if config.Callback then config.Callback(value) end
-                end
-                local function update(x) control:Set(min + math.clamp((x - bar.AbsolutePosition.X) / math.max(1, bar.AbsoluteSize.X), 0, 1) * (max - min)) end
-                track(bar.InputBegan:Connect(function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then active = true; update(input.Position.X) end
-                end))
-                track(UIS.InputChanged:Connect(function(input)
-                    if active and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then update(input.Position.X) end
-                end))
-                track(UIS.InputEnded:Connect(function(input)
-                    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then active = false end
-                end))
-                control:Set(value)
-                function control:Get() return value end
-                return control
-            end
-            function section:AddDropdown(config)
-                local options = config.Options or {}
-                assert(#options > 0, "Dropdown needs at least one option")
-                local value = config.Default or options[1]
-                local b = button(container, "")
-                local list = make("Frame", {BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false}, container)
-                make("UIListLayout", {Padding = UDim.new(0, 4)}, list)
+                config = config or {}
+                local minimum = tonumber(config.Min) or 0
+                local maximum = tonumber(config.Max) or 100
+                local step = tonumber(config.Step or config.Increment) or 1
+                assert(maximum > minimum, "Slider Max must be greater than Min")
+                assert(step > 0, "Slider Step must be greater than zero")
+
+                local row = create("Frame", {
+                    Size = UDim2.new(1, 0, 0, 48),
+                    BackgroundTransparency = 1,
+                }, sectionFrame)
+
+                local label = makeText(row, config.Title or "Slider", 11, palette.Text, {
+                    Position = UDim2.fromOffset(0, 0),
+                    Size = UDim2.new(1, -70, 0, 19),
+                })
+
+                local valueLabel = makeText(row, "", 11, accent, {
+                    Position = UDim2.new(1, -66, 0, 0),
+                    Size = UDim2.fromOffset(66, 19),
+                    TextXAlignment = Enum.TextXAlignment.Right,
+                    Font = Enum.Font.GothamSemibold,
+                })
+                bindAccent(valueLabel, "TextColor3")
+
+                local trackBar = create("TextButton", {
+                    Position = UDim2.fromOffset(0, 30),
+                    Size = UDim2.new(1, 0, 0, 5),
+                    BackgroundColor3 = palette.Track,
+                    BorderSizePixel = 0,
+                    Text = "",
+                    AutoButtonColor = false,
+                }, row)
+                corner(trackBar, 5)
+                bindColor(trackBar, "BackgroundColor3", "Track")
+
+                local fill = create("Frame", {
+                    Size = UDim2.fromScale(0, 1),
+                    BackgroundColor3 = accent,
+                    BorderSizePixel = 0,
+                }, trackBar)
+                corner(fill, 5)
+                bindAccent(fill, "BackgroundColor3")
+
+                local knob = create("Frame", {
+                    AnchorPoint = Vector2.new(0.5, 0.5),
+                    Position = UDim2.fromScale(0, 0.5),
+                    Size = UDim2.fromOffset(13, 13),
+                    BackgroundColor3 = accent,
+                    BorderSizePixel = 0,
+                }, trackBar)
+                corner(knob, 8)
+                bindAccent(knob, "BackgroundColor3")
+
                 local control = {}
-                function control:Set(nextValue)
-                    assert(table.find(options, nextValue), "Unknown dropdown option")
-                    value = nextValue; b.Text = (config.Title or "Select") .. ": " .. value .. "  ▾"; list.Visible = false
-                    if config.Callback then config.Callback(value) end
+                local dragging = false
+                local function setValue(nextValue, silent)
+                    nextValue = tonumber(nextValue) or minimum
+                    value = math.clamp(minimum + math.floor((nextValue - minimum) / step + 0.5) * step, minimum, maximum)
+                    control.Value = value
+                    local alpha = (value - minimum) / (maximum - minimum)
+                    fill.Size = UDim2.fromScale(alpha, 1)
+                    knob.Position = UDim2.fromScale(alpha, 0.5)
+                    valueLabel.Text = tostring(value)
+                    if config.Flag then
+                        window.Flags[config.Flag] = value
+                        Mantis.Flags[config.Flag] = value
+                    end
+                    if not silent then safeCallback(config.Callback, value) end
                 end
-                for _, option in ipairs(options) do
-                    local item = button(list, option)
-                    track(item.Activated:Connect(function() control:Set(option) end))
+
+                local function updateFromX(x)
+                    local width = math.max(1, trackBar.AbsoluteSize.X)
+                    local alpha = math.clamp((x - trackBar.AbsolutePosition.X) / width, 0, 1)
+                    setValue(minimum + alpha * (maximum - minimum), false)
                 end
-                track(b.Activated:Connect(function() list.Visible = not list.Visible end))
-                control:Set(value)
-                function control:Get() return value end
+
+                track(trackBar.InputBegan:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1
+                        or input.UserInputType == Enum.UserInputType.Touch then
+                        dragging = true
+                        updateFromX(input.Position.X)
+                    end
+                end))
+
+                track(UserInputService.InputChanged:Connect(function(input)
+                    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+                        or input.UserInputType == Enum.UserInputType.Touch) then
+                        updateFromX(input.Position.X)
+                    end
+                end))
+
+                track(UserInputService.InputEnded:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseButton1
+                        or input.UserInputType == Enum.UserInputType.Touch then
+                        dragging = false
+                    end
+                end))
+
+                registerControl(config, control, tonumber(config.Default) or minimum, setValue)
+                setValue(control.Value, config.FireOnInit ~= true)
                 return control
             end
-            function section:AddInput(config)
-                local box = make("TextBox", {BackgroundColor3 = Color3.fromRGB(35, 41, 37), TextColor3 = Color3.fromRGB(225, 233, 226), PlaceholderText = config.Title or "Text", Text = config.Default or "", Font = Enum.Font.Gotham, TextSize = 12, ClearTextOnFocus = false, Size = UDim2.new(1, 0, 0, 30)}, container); round(box)
-                track(box.FocusLost:Connect(function() if config.Callback then config.Callback(box.Text) end end))
-                return box
-            end
-            function section:AddKeybind(config)
-                local key = config.Default or Enum.KeyCode.E
-                local listening = false
-                local b = button(container, (config.Title or "Keybind") .. ": " .. key.Name)
-                track(b.Activated:Connect(function() listening = true; b.Text = "Press a key…" end))
-                track(UIS.InputBegan:Connect(function(input, processed)
-                    if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-                    if listening then key = input.KeyCode; listening = false; b.Text = (config.Title or "Keybind") .. ": " .. key.Name
-                    elseif input.KeyCode == key and config.Callback then config.Callback(key) end
+
+            function section:AddDropdown(config)
+                config = config or {}
+                local choices = config.Options or {}
+                assert(#choices > 0, "Dropdown requires at least one option")
+
+                local selected = config.Default
+                if config.Multi then
+                    selected = type(selected) == "table" and selected or {}
+                else
+                    selected = selected or choices[1]
+                    assert(table.find(choices, selected), "Dropdown Default must exist in Options")
+                end
+
+                local trigger = makeButton(sectionFrame, "", palette, accent, 36)
+                local list = create("Frame", {
+                    Size = UDim2.new(1, 0, 0, 0),
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    BackgroundColor3 = palette.SurfaceAlt,
+                    BorderSizePixel = 0,
+                    Visible = false,
+                    ZIndex = 20,
+                }, sectionFrame)
+                bindColor(list, "BackgroundColor3", "SurfaceAlt")
+                corner(list, 7)
+                outline(list, palette.Border, 0.35)
+
+                create("UIPadding", {
+                    PaddingTop = UDim.new(0, 5),
+                    PaddingBottom = UDim.new(0, 5),
+                    PaddingLeft = UDim.new(0, 5),
+                    PaddingRight = UDim.new(0, 5),
+                }, list)
+                create("UIListLayout", {
+                    Padding = UDim.new(0, 3),
+                }, list)
+
+                local control = {}
+                local optionButtons = {}
+
+                local function selectedText()
+                    if config.Multi then
+                        return table.concat(selected, ", ")
+                    end
+                    return tostring(selected)
+                end
+
+                local function redraw()
+                    trigger.Text = tostring(config.Title or "Dropdown") .. "   ·   " .. selectedText() .. "   ▾"
+                    for option, button in pairs(optionButtons) do
+                        button.TextColor3 = (config.Multi and table.find(selected, option))
+                            or (not config.Multi and selected == option) and accent
+                            or palette.Text
+                    end
+                end
+
+                local function setValue(nextValue, silent)
+                    if config.Multi then
+                        assert(type(nextValue) == "table", "Multi dropdown expects a table")
+                        local cleaned = {}
+                        for _, option in ipairs(nextValue) do
+                            if table.find(choices, option) and not table.find(cleaned, option) then
+                                table.insert(cleaned, option)
+                            end
+                        end
+                        selected = cleaned
+                    else
+                        assert(table.find(choices, nextValue), "Unknown dropdown option")
+                        selected = nextValue
+                    end
+
+                    control.Value = selected
+                    if config.Flag then
+                        window.Flags[config.Flag] = selected
+                        Mantis.Flags[config.Flag] = selected
+                    end
+                    redraw()
+                    if not silent then safeCallback(config.Callback, selected) end
+                end
+
+                local function rebuild()
+                    for _, child in ipairs(list:GetChildren()) do
+                        if child:IsA("TextButton") then child:Destroy() end
+                    end
+                    table.clear(optionButtons)
+
+                    for _, option in ipairs(choices) do
+                        local item = makeButton(list, tostring(option), palette, accent, 29)
+                        item.ZIndex = 21
+                        optionButtons[option] = item
+                        track(item.Activated:Connect(function()
+                            if config.Multi then
+                                local index = table.find(selected, option)
+                                if index then
+                                    table.remove(selected, index)
+                                else
+                                    table.insert(selected, option)
+                                end
+                                setValue(selected, false)
+                            else
+                                setValue(option, false)
+                                closePopup()
+                            end
+                        end))
+                    end
+                    redraw()
+                end
+
+                function control:SetOptions(nextOptions, defaultValue)
+                    assert(type(nextOptions) == "table" and #nextOptions > 0, "Options must be a non-empty table")
+                    choices = nextOptions
+                    if defaultValue ~= nil then
+                        setValue(defaultValue, true)
+                    elseif config.Multi then
+                        local keep = {}
+                        for _, option in ipairs(selected) do
+                            if table.find(choices, option) then table.insert(keep, option) end
+                        end
+                        setValue(keep, true)
+                    elseif not table.find(choices, selected) then
+                        setValue(choices[1], true)
+                    end
+                    rebuild()
+                end
+
+                track(trigger.Activated:Connect(function()
+                    local opening = not list.Visible
+                    closePopup()
+                    if opening then
+                        list.Visible = true
+                        popup = list
+                    end
                 end))
-                return b
+
+                registerControl(config, control, selected, setValue)
+                rebuild()
+                setValue(selected, config.FireOnInit ~= true)
+                return control
             end
+
+            function section:AddInput(config)
+                config = config or {}
+                local box = create("TextBox", {
+                    Size = UDim2.new(1, 0, 0, 35),
+                    BackgroundColor3 = palette.Input,
+                    BorderSizePixel = 0,
+                    TextColor3 = palette.Text,
+                    PlaceholderColor3 = palette.Muted,
+                    PlaceholderText = config.Placeholder or config.Title or "Enter text",
+                    Text = tostring(config.Default or ""),
+                    ClearTextOnFocus = false,
+                    Font = Enum.Font.Gotham,
+                    TextSize = 12,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                }, sectionFrame)
+                bindColor(box, "BackgroundColor3", "Input")
+                corner(box, 7)
+                outline(box, palette.Border, 0.55)
+                create("UIPadding", {
+                    PaddingLeft = UDim.new(0, 10),
+                    PaddingRight = UDim.new(0, 10),
+                }, box)
+
+                local control = {}
+                local function setValue(value, silent)
+                    value = tostring(value or "")
+                    box.Text = value
+                    control.Value = value
+                    if config.Flag then
+                        window.Flags[config.Flag] = value
+                        Mantis.Flags[config.Flag] = value
+                    end
+                    if not silent then safeCallback(config.Callback, value) end
+                end
+
+                track(box.FocusLost:Connect(function()
+                    setValue(box.Text, false)
+                end))
+
+                registerControl(config, control, tostring(config.Default or ""), setValue)
+                return control
+            end
+
+            function section:AddKeybind(config)
+                config = config or {}
+                local key = normalizeKey(config.Default or Enum.KeyCode.E)
+                local listening = false
+                local trigger = makeButton(sectionFrame, "", palette, accent, 35)
+                local control = {}
+
+                local function updateText()
+                    trigger.Text = tostring(config.Title or "Keybind") .. "   ·   " .. key.Name
+                end
+
+                local function setValue(value, silent)
+                    key = normalizeKey(value)
+                    control.Value = key
+                    updateText()
+                    if config.Flag then
+                        window.Flags[config.Flag] = key.Name
+                        Mantis.Flags[config.Flag] = key.Name
+                    end
+                    if not silent then safeCallback(config.Callback, key) end
+                end
+
+                track(trigger.Activated:Connect(function()
+                    listening = true
+                    trigger.Text = "Press a key..."
+                end))
+
+                track(UserInputService.InputBegan:Connect(function(input, processed)
+                    if destroyed or processed or UserInputService:GetFocusedTextBox() then return end
+                    if input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+
+                    if listening then
+                        if input.KeyCode ~= Enum.KeyCode.Unknown then
+                            listening = false
+                            setValue(input.KeyCode, false)
+                        end
+                    elseif input.KeyCode == key then
+                        safeCallback(config.Callback, key)
+                    end
+                end))
+
+                registerControl(config, control, key, setValue)
+                updateText()
+                return control
+            end
+
+            function section:AddColorPicker(config)
+                config = config or {}
+                local value = config.Default or accent
+                assert(typeof(value) == "Color3", "ColorPicker Default must be a Color3")
+
+                local row = makeButton(sectionFrame, "", palette, accent, 35)
+                local label = makeText(row, config.Title or "Accent color", 12, palette.Text, {
+                    Position = UDim2.fromOffset(10, 0),
+                    Size = UDim2.new(1, -55, 1, 0),
+                })
+                local swatch = create("Frame", {
+                    AnchorPoint = Vector2.new(1, 0.5),
+                    Position = UDim2.new(1, -10, 0.5, 0),
+                    Size = UDim2.fromOffset(22, 22),
+                    BackgroundColor3 = value,
+                    BorderSizePixel = 0,
+                }, row)
+                corner(swatch, 6)
+
+                local control = {}
+                local function setValue(nextValue, silent)
+                    assert(typeof(nextValue) == "Color3", "ColorPicker expects Color3")
+                    value = nextValue
+                    control.Value = value
+                    swatch.BackgroundColor3 = value
+                    if config.Flag then
+                        window.Flags[config.Flag] = value
+                        Mantis.Flags[config.Flag] = value
+                    end
+                    if not silent then safeCallback(config.Callback, value) end
+                end
+
+                track(row.Activated:Connect(function()
+                    -- A compact preset cycle keeps the picker usable without
+                    -- relying on non-standard color-picker APIs.
+                    local presets = {
+                        Color3.fromRGB(151, 224, 112),
+                        Color3.fromRGB(105, 190, 255),
+                        Color3.fromRGB(203, 143, 255),
+                        Color3.fromRGB(255, 174, 110),
+                        Color3.fromRGB(255, 115, 137),
+                    }
+                    local nearest = 0
+                    for index, color in ipairs(presets) do
+                        if color == value then nearest = index break end
+                    end
+                    setValue(presets[(nearest % #presets) + 1], false)
+                end))
+
+                registerControl(config, control, value, setValue)
+                return control
+            end
+
             return section
         end
+
         return tab
     end
+
+    function window:CreatePage(tabOptions)
+        return self:CreateTab(tabOptions)
+    end
+
+    windowFrame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+        if not destroyed then
+            windowStroke.Transparency = math.clamp(0.65 - opacity * 0.4, 0.15, 0.55)
+        end
+    end)
+
+    -- Expose a simple, safe in-memory configuration API. Persistence is left
+    -- to the host game so this module works in standard Studio as well.
+    function window:GetConfig()
+        local config = {}
+        for flag, control in pairs(flags) do
+            config[flag] = control:Get()
+        end
+        return config
+    end
+
+    function window:LoadConfig(config)
+        assert(type(config) == "table", "Config must be a table")
+        for flag, value in pairs(config) do
+            local control = flags[flag]
+            if control then
+                control:Set(value, true)
+            end
+        end
+    end
+
+    function window:Notify(config)
+        return window.Notify(self, config)
+    end
+
     return window
 end
+
+function Mantis:Notify(config)
+    if self.DefaultWindow and self.DefaultWindow.Gui and self.DefaultWindow.Gui.Parent then
+        return self.DefaultWindow:Notify(config)
+    end
+    warn("[Mantis] Create a window before calling Mantis:Notify().")
+end
+
 return Mantis
