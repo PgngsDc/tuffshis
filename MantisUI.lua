@@ -288,7 +288,7 @@ local Assets = {
         ["Mantis.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/Mantis-transparent-UMoRkqJLWKT3HfGulUD7KdeHfQuxK7.png",
     },
     Folder = "Mantis",
-    Version = "2",
+    Version = "3",
     Cache = {}
 }
 Mantis.Assets = Assets
