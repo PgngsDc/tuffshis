@@ -23,7 +23,19 @@ Mantis is an original Roblox client UI library with a matte-black visual system,
 
 ```lua
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Mantis = require(ReplicatedStorage:WaitForChild("Mantis"))
+local moduleScript = ReplicatedStorage:WaitForChild("Mantis", 10)
+
+if not moduleScript then
+    error("[Mantis] ModuleScript 'Mantis' is missing. Put Mantis.lua in a ModuleScript named Mantis inside ReplicatedStorage.")
+end
+
+if not moduleScript:IsA("ModuleScript") then
+    error("[Mantis] ReplicatedStorage.Mantis exists, but it is not a ModuleScript.")
+end
+
+local Mantis = require(moduleScript)
+assert(type(Mantis) == "table" and type(Mantis.CreateWindow) == "function",
+    "[Mantis] The module did not return the expected library.")
 
 local Window = Mantis:CreateWindow({
     Title = "Mantis",
@@ -102,6 +114,19 @@ local URL = "https://raw.githubusercontent.com/PgngsDc/tuffshis/main/Mantis.lua"
 local source = game:HttpGet(URL)
 local Mantis = assert(loadstring(source))()
 ```
+
+
+### Troubleshooting: infinite yield on `WaitForChild("Mantis")`
+
+If Studio reports an infinite-yield warning, the LocalScript cannot see the library ModuleScript at the path being requested.
+
+- In Explorer, confirm the object is named exactly `Mantis` (capital M).
+- Confirm its class is **ModuleScript**, not Script or LocalScript.
+- Confirm it is parented to `ReplicatedStorage` (or update the require path to match your folder).
+- Put the full contents of `Mantis.lua` inside that ModuleScript.
+- Run the LocalScript from `StarterPlayer > StarterPlayerScripts`.
+
+The showcase uses a bounded dependency lookup and prints a specific error if either the library module or key-validation RemoteFunction is missing. A timeout cannot fix an incorrectly placed ModuleScript; it only prevents a script from waiting forever.
 
 ## API
 
