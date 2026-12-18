@@ -686,6 +686,7 @@ function Mantis:CreateWindow(options)
 
         local columns = create("Frame", {
             Name = "Columns",
+            Position = UDim2.fromOffset(0, pageHeader.Size.Y.Offset + 12),
             Size = UDim2.new(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1,
