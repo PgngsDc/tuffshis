@@ -587,18 +587,25 @@ function Mantis:CreateWindow(options)
 
         local tabButton = create("TextButton", {
             Name = "Tab_" .. tabTitle,
-            Size = UDim2.new(1, 0, 0, 36),
+            Size = UDim2.new(1, 0, 0, 39),
             BackgroundColor3 = palette.Surface,
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             Text = "",
             AutoButtonColor = false,
         }, sidebar)
-        corner(tabButton, 7)
+        corner(tabButton, 8)
 
-        local tabText = makeText(tabButton, tabTitle, 12, palette.Muted, {
-            Position = UDim2.fromOffset(12, 0),
-            Size = UDim2.new(1, -18, 1, 0),
+        local tabIcon = makeText(tabButton, tabOptions.Icon or "◇", 15, palette.Muted, {
+            Position = UDim2.fromOffset(10, 0),
+            Size = UDim2.fromOffset(22, 39),
+            TextXAlignment = Enum.TextXAlignment.Center,
+            Font = Enum.Font.GothamMedium,
+        })
+
+        local tabText = makeText(tabButton, tabTitle, 11, palette.Muted, {
+            Position = UDim2.fromOffset(39, 0),
+            Size = UDim2.new(1, -45, 1, 0),
             Font = Enum.Font.GothamMedium,
         })
 
@@ -627,21 +634,117 @@ function Mantis:CreateWindow(options)
         bindAccent(page, "ScrollBarImageColor3")
 
         create("UIPadding", {
-            PaddingTop = UDim.new(0, 16),
-            PaddingLeft = UDim.new(0, 17),
-            PaddingRight = UDim.new(0, 17),
-            PaddingBottom = UDim.new(0, 18),
+            PaddingTop = UDim.new(0, 18),
+            PaddingLeft = UDim.new(0, 20),
+            PaddingRight = UDim.new(0, 20),
+            PaddingBottom = UDim.new(0, 20),
         }, page)
 
-        create("UIListLayout", {
-            Padding = UDim.new(0, 13),
+        local pageHeader = create("Frame", {
+            Name = "PageHeader",
+            Size = UDim2.new(1, 0, 0, tabOptions.Search and 82 or 58),
+            BackgroundTransparency = 1,
+        }, page)
+
+        local pageTitle = makeText(pageHeader, tabTitle, 19, palette.Text, {
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.new(1, -8, 0, 27),
+            Font = Enum.Font.GothamBold,
+        })
+
+        local pageDescription = makeText(pageHeader, tabOptions.Description or "Configure your settings", 10, palette.Muted, {
+            Position = UDim2.fromOffset(1, 29),
+            Size = UDim2.new(1, -8, 0, 17),
+            Font = Enum.Font.Gotham,
+        })
+
+        local searchBox
+        if tabOptions.Search then
+            searchBox = create("TextBox", {
+                Name = "Search",
+                Position = UDim2.fromOffset(0, 53),
+                Size = UDim2.new(1, 0, 0, 29),
+                BackgroundColor3 = palette.Input,
+                BorderSizePixel = 0,
+                Text = "",
+                PlaceholderText = "Search this page...",
+                PlaceholderColor3 = palette.Muted,
+                TextColor3 = palette.Text,
+                TextSize = 11,
+                Font = Enum.Font.Gotham,
+                ClearTextOnFocus = false,
+                TextXAlignment = Enum.TextXAlignment.Left,
+            }, pageHeader)
+            bindColor(searchBox, "BackgroundColor3", "Input")
+            corner(searchBox, 7)
+            outline(searchBox, palette.Border, 0.5)
+            create("UIPadding", {
+                PaddingLeft = UDim.new(0, 10),
+                PaddingRight = UDim.new(0, 10),
+            }, searchBox)
+        end
+
+        local columns = create("Frame", {
+            Name = "Columns",
+            Size = UDim2.new(1, 0, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+        }, page)
+
+        local leftColumn = create("Frame", {
+            Name = "LeftColumn",
+            Size = UDim2.new(0.5, -7, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+        }, columns)
+
+        local rightColumn = create("Frame", {
+            Name = "RightColumn",
+            Position = UDim2.new(0.5, 7, 0, 0),
+            Size = UDim2.new(0.5, -7, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundTransparency = 1,
+        }, columns)
+
+        local leftLayout = create("UIListLayout", {
+            Padding = UDim.new(0, 12),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+        }, leftColumn)
+
+        local rightLayout = create("UIListLayout", {
+            Padding = UDim.new(0, 12),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+        }, rightColumn)
+
+        local columnsLayout = create("UIListLayout", {
+            Padding = UDim.new(0, 12),
             SortOrder = Enum.SortOrder.LayoutOrder,
         }, page)
+        columnsLayout:Destroy()
 
         local tab = {
             Button = tabButton,
             Page = page,
+            Header = pageHeader,
+            Columns = columns,
+            LeftColumn = leftColumn,
+            RightColumn = rightColumn,
+            Sections = {},
         }
+
+        local function applySearch(query)
+            query = string.lower(tostring(query or ""))
+            for _, entry in ipairs(tab.Sections) do
+                local haystack = string.lower(entry.Title .. " " .. entry.Description)
+                entry.Frame.Visible = query == "" or string.find(haystack, query, 1, true) ~= nil
+            end
+        end
+
+        if searchBox then
+            track(searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+                applySearch(searchBox.Text)
+            end))
+        end
 
         local function selectTab()
             closePopup()
@@ -649,10 +752,9 @@ function Mantis:CreateWindow(options)
                 entry.Page.Visible = entry == tab
                 entry.ActiveBar.Visible = entry == tab
                 entry.Text.TextColor3 = entry == tab and palette.Text or palette.Muted
+                entry.Icon.TextColor3 = entry == tab and accent or palette.Muted
                 entry.Button.BackgroundTransparency = entry == tab and 0 or 1
-                if entry == tab then
-                    entry.Button.BackgroundColor3 = palette.SurfaceAlt
-                end
+                entry.Button.BackgroundColor3 = entry == tab and palette.SurfaceAlt or palette.Surface
             end
         end
 
@@ -660,6 +762,7 @@ function Mantis:CreateWindow(options)
             Page = page,
             Button = tabButton,
             Text = tabText,
+            Icon = tabIcon,
             ActiveBar = activeBar,
         })
 
@@ -669,13 +772,18 @@ function Mantis:CreateWindow(options)
         function tab:CreateSection(sectionOptions)
             sectionOptions = sectionOptions or {}
 
+            local sectionTitle = tostring(sectionOptions.Title or "Section")
+            local sectionDescription = tostring(sectionOptions.Description or "")
+            local side = tonumber(sectionOptions.Side) == 2 and 2 or 1
+            local sectionParent = side == 2 and rightColumn or leftColumn
             local sectionFrame = create("Frame", {
-                Name = "Section",
+                Name = "Section_" .. sectionTitle,
                 Size = UDim2.new(1, 0, 0, 0),
                 AutomaticSize = Enum.AutomaticSize.Y,
                 BackgroundColor3 = palette.Surface,
                 BorderSizePixel = 0,
-            }, page)
+                LayoutOrder = #tab.Sections + 1,
+            }, sectionParent)
             bindColor(sectionFrame, "BackgroundColor3", "Surface")
             corner(sectionFrame, 9)
             outline(sectionFrame, palette.Border, 0.5)
@@ -692,15 +800,30 @@ function Mantis:CreateWindow(options)
                 SortOrder = Enum.SortOrder.LayoutOrder,
             }, sectionFrame)
 
-            local heading = makeText(sectionFrame, sectionOptions.Title or "Section", 12, palette.Text, {
+            local heading = makeText(sectionFrame, sectionTitle, 12, palette.Text, {
                 Size = UDim2.new(1, 0, 0, 20),
                 Font = Enum.Font.GothamBold,
             })
+
+            if sectionDescription ~= "" then
+                makeText(sectionFrame, sectionDescription, 10, palette.Muted, {
+                    Size = UDim2.new(1, 0, 0, 0),
+                    AutomaticSize = Enum.AutomaticSize.Y,
+                    TextWrapped = true,
+                    TextYAlignment = Enum.TextYAlignment.Top,
+                })
+            end
 
             local section = {
                 Frame = sectionFrame,
                 Heading = heading,
             }
+
+            table.insert(tab.Sections, {
+                Frame = sectionFrame,
+                Title = sectionTitle,
+                Description = sectionDescription,
+            })
 
             function section:Set(value)
                 heading.Text = tostring(value)
