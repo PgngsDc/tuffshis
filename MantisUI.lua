@@ -2,7 +2,7 @@
 
 local cloneref = cloneref or function(o) return o end
 local function Svc(n) return cloneref(game:GetService(n)) end
-local Exora = { Version = "1.27.1", Flags = {}, Options = {}, _Hooks = {} }
+local Mantis = { Version = "1.27.1", Flags = {}, Options = {}, _Hooks = {} }
 
 local Players, TweenService, UserInputService = Svc("Players"), Svc("TweenService"), Svc("UserInputService")
 local RunService, TextService, HttpService, CoreGui = Svc("RunService"), Svc("TextService"), Svc("HttpService"), Svc("CoreGui")
@@ -37,7 +37,7 @@ local Space3D
     end
     return vp - Inset()
 end
-Exora._ToSurface = ToSurface
+Mantis._ToSurface = ToSurface
 
 local rgb = Color3.fromRGB
 local Palette = {
@@ -57,7 +57,7 @@ local Palette = {
     },
 }
 local Theme = { Mode = "Dark", A1 = rgb(255, 72, 44), A2 = rgb(255, 130, 0), Alpha = 1, Glow = 1, Opacity = 1 }
-Exora.Theme, Exora.Palette = Theme, Palette
+Mantis.Theme, Mantis.Palette = Theme, Palette
 
 local function Deep(c, k) return Color3.new((c.R ^ 1.45) * k, (c.G ^ 1.45) * k, (c.B ^ 1.45) * k) end
 do
@@ -69,14 +69,14 @@ do
     Palette.DarkFlat = f
 end
 local function P()
-    if Theme.Mode == "Dark" and not Exora._Pinned3D then return Palette.DarkFlat end
+    if Theme.Mode == "Dark" and not Mantis._Pinned3D then return Palette.DarkFlat end
     return Palette[Theme.Mode]
 end
 local function Mid() return Theme.A1:Lerp(Theme.A2, 0.5) end
 local function Dark() return Theme.Mode == "Dark" end
 local HookAdds = 0
 local function PruneHooks()
-    local hooks, n = Exora._Hooks, 0
+    local hooks, n = Mantis._Hooks, 0
     for i = 1, #hooks do
         local h = hooks[i]
         local o = h.O
@@ -90,16 +90,16 @@ local function PruneHooks()
 end
 local function RunHooks(arg)
     PruneHooks()
-    local hooks = Exora._Hooks
+    local hooks = Mantis._Hooks
     for i = 1, #hooks do pcall(hooks[i].F, arg) end
 end
 local function OnTheme(fn, owner)
-    table.insert(Exora._Hooks, { F = fn, O = owner, Seen = owner ~= nil and owner.Parent ~= nil })
+    table.insert(Mantis._Hooks, { F = fn, O = owner, Seen = owner ~= nil and owner.Parent ~= nil })
     HookAdds = HookAdds + 1
     if HookAdds % 64 == 0 then PruneHooks() end
     fn(true)
 end
-Exora._RunHooks, Exora._PruneHooks = RunHooks, PruneHooks
+Mantis._RunHooks, Mantis._PruneHooks = RunHooks, PruneHooks
 
 local FONT = "rbxasset://fonts/families/BuilderSans.json"
 local FW = Enum.FontWeight
@@ -201,11 +201,11 @@ end
 local function SafeCall(fn, ...)
     if not fn then return end
     local a = table.pack(...)
-    task.spawn(function() local ok, e = pcall(fn, table.unpack(a, 1, a.n)); if not ok then warn("[Exora] " .. tostring(e)) end end)
+    task.spawn(function() local ok, e = pcall(fn, table.unpack(a, 1, a.n)); if not ok then warn("[Mantis] " .. tostring(e)) end end)
 end
 
 local Decorate = {}
-Exora.Decorate = Decorate
+Mantis.Decorate = Decorate
 
 function Decorate.Memoize(fn)
     local cache = {}
@@ -238,7 +238,7 @@ end
 function Decorate.Guard(fn, tag)
     return function(...)
         local ok, e = pcall(fn, ...)
-        if not ok then warn("[Exora] " .. (tag or "error") .. ": " .. tostring(e)) end
+        if not ok then warn("[Mantis] " .. (tag or "error") .. ": " .. tostring(e)) end
         return e
     end
 end
@@ -278,8 +278,8 @@ local function Split(str, sep)
     return out
 end
 
-local Assets = { BaseURL = "https://n1xvare.github.io/exora-docs/lib-assets/", Folder = "Exora", Version = "1", Cache = {} }
-Exora.Assets = Assets
+local Assets = { BaseURL = "https://n1xvare.github.io/Mantis-docs/lib-assets/", Folder = "Mantis", Version = "1", Cache = {} }
+Mantis.Assets = Assets
 local function Asset(name)
     if Assets.Cache[name] then return Assets.Cache[name] end
     local gca = getcustomasset or getsynasset
@@ -300,12 +300,12 @@ local function Asset(name)
     Assets.Cache[name] = id
     return id
 end
-local PRELOAD = { "icons.png", "glow.png", "shadow.png", "checker.png", "exora.png" }
+local PRELOAD = { "icons.png", "glow.png", "shadow.png", "checker.png", "Mantis.png" }
 local ICELL = 64
 local IconMap = { cube = { 0, 0 }, aimbot = { 1, 0 }, players = { 2, 0 }, world = { 3, 0 }, settings = { 4, 0 }, lobby = { 5, 0 }, config = { 6, 0 }, keyboard = { 7, 0 },
     moon = { 0, 1 }, pin = { 1, 1 }, pinned = { 2, 1 }, trash = { 3, 1 }, chevron = { 4, 1 }, check = { 5, 1 }, sun = { 6, 1 }, gear = { 7, 1 },
     save = { 0, 2 }, load = { 1, 2 }, x = { 2, 2 }, record = { 3, 2 }, cube_fill = { 4, 2 } }
-Exora.Icons = IconMap
+Mantis.Icons = IconMap
 local function SetIcon(i, name)
     local c = IconMap[name]
     if c then i.Image = Asset("icons.png"); i.ImageRectSize = Vector2.new(ICELL, ICELL); i.ImageRectOffset = Vector2.new(c[1] * ICELL, c[2] * ICELL)
@@ -314,7 +314,7 @@ end
 local function Icon(parent, name, size, props)
     local i = New("ImageLabel", { BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size), ImageColor3 = P().Sub, ScaleType = Enum.ScaleType.Fit, Parent = parent })
     if name == "logo" then
-        local id = Asset("exora.png")
+        local id = Asset("Mantis.png")
         if id ~= "" then i.Image = id else SetIcon(i, "cube") end
     else
         SetIcon(i, name)
@@ -371,7 +371,7 @@ local L = {
     TabsH = 46, TabsBH = 42, TabsOutH = 44, TabStep = 66, TabW = 58, TabH = 34, TabsVW = 58, TabVW = 46, TabVH = 30, TabVStep = 36,
     ContentRight = 30, ColGap = 12, SecGap = 10,
 }
-Exora.Layout = L
+Mantis.Layout = L
 local ZONES = {
     Header = { "Top", "TopOut", "Left", "Right", "RightOut" },
     Nav = { "LeftOut", "Left", "RightOut", "Bottom", "TopOut" },
@@ -395,13 +395,13 @@ local function GuiParent(g)
     if not ok or not g.Parent then g.Parent = LocalPlayer:WaitForChild("PlayerGui") end
 end
 
-function Exora:CreateWindow(o)
+function Mantis:CreateWindow(o)
     o = o or {}
     local self = setmetatable({ Pages = {}, Connections = {}, Toggles = {}, Popups = {}, Bindings = {}, Held = {},
         Zones = { Header = o.Header or "Top", Nav = o.Nav or "LeftOut", Tabs = o.Tabs or "Top" }, Pinned = false,
         W = math.clamp(o.Width or L.W, L.MinW, L.MaxW), H = math.clamp(o.Height or L.H, L.MinH, L.MaxH), Tilt = 0, SwayX = 0, SwayY = 0, ParX = 0, ParY = 0 }, Window)
-    Exora._Window = self
-    self.Title, self.Subtitle = o.Title or "Exora", o.Subtitle or "internal"
+    Mantis._Window = self
+    self.Title, self.Subtitle = o.Title or "Mantis", o.Subtitle or "internal"
     self.ToggleKey = o.ToggleKey or Enum.KeyCode.RightShift
     if o.Theme then Theme.Mode = o.Theme end
     if o.Accent then Theme.A1, Theme.A2 = o.Accent[1] or Theme.A1, o.Accent[2] or Theme.A2 end
@@ -416,11 +416,11 @@ function Exora:CreateWindow(o)
     end
 
     pcall(function()
-        for _, d in ipairs(workspace:GetChildren()) do if d.Name == "ExoraPanel" then d:Destroy() end end
+        for _, d in ipairs(workspace:GetChildren()) do if d.Name == "MantisPanel" then d:Destroy() end end
         local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-        if pg then for _, d in ipairs(pg:GetChildren()) do if d.Name == "Exora3D" then d:Destroy() end end end
+        if pg then for _, d in ipairs(pg:GetChildren()) do if d.Name == "Mantis3D" then d:Destroy() end end end
     end)
-    local gui = New("ScreenGui", { Name = "Exora_" .. string.sub(HttpService:GenerateGUID(false), 1, 6), ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    local gui = New("ScreenGui", { Name = "Mantis_" .. string.sub(HttpService:GenerateGUID(false), 1, 6), ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
         ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 9999 })
     GuiParent(gui)
     self.Gui = gui
@@ -590,16 +590,16 @@ function Window:_BuildHeader()
         SetIcon(blk.MoonI, Dark() and "moon" or "sun")
         self:_HeaderIcons()
     end, f)
-    blk.Dot1.MouseButton1Click:Connect(function() self:_ColorPopup(blk.Dot1, Theme.A1, function(c) Exora:SetAccent(c, nil) end, "A1") end)
-    blk.Dot2.MouseButton1Click:Connect(function() self:_ColorPopup(blk.Dot2, Theme.A2, function(c) Exora:SetAccent(nil, c) end, "A2") end)
-    blk.Moon.MouseButton1Click:Connect(function() Exora:SetTheme(Dark() and "Light" or "Dark") end)
+    blk.Dot1.MouseButton1Click:Connect(function() self:_ColorPopup(blk.Dot1, Theme.A1, function(c) Mantis:SetAccent(c, nil) end, "A1") end)
+    blk.Dot2.MouseButton1Click:Connect(function() self:_ColorPopup(blk.Dot2, Theme.A2, function(c) Mantis:SetAccent(nil, c) end, "A2") end)
+    blk.Moon.MouseButton1Click:Connect(function() Mantis:SetTheme(Dark() and "Light" or "Dark") end)
     blk.Pin.MouseButton1Click:Connect(function() self:SetPinned(not self.Pinned)
         blk.PinI.Rotation = -25; Tween(blk.PinI, 0.4, { Rotation = 0 }, Enum.EasingStyle.Back) end)
     blk.Key.MouseButton1Click:Connect(function() self:ToggleHotkeys() end)
     local sliding = false
     local function upd(x)
         local a = math.clamp((x - blk.Slider.AbsolutePosition.X) / math.max(1, blk.Slider.AbsoluteSize.X), 0, 1)
-        Exora:SetGlow(a)
+        Mantis:SetGlow(a)
     end
     shit.InputBegan:Connect(function(i) if IsClick(i) then sliding = true; Tween(blk.SKnob, 0.2, { Size = UDim2.fromOffset(6, 6) }); upd(V2(i).X) end end)
     table.insert(self.Connections, UserInputService.InputChanged:Connect(function(i) if sliding and IsMove(i) then upd(V2(i).X) end end))
@@ -1403,13 +1403,13 @@ function Window:_Setup3D()
     local cu = Vector2.new(self.W + L.Pad * 2 + 80, self.H + L.Pad * 2 + 80)
     self.CanvasUnits = cu
     local part = Instance.new("Part")
-    part.Name = "ExoraPanel"
+    part.Name = "MantisPanel"
 
     part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, true, false, false
     part.Transparency, part.Size = 1, Vector3.new(1, 1, 0.002)
     part.Parent = workspace
     local sg = Instance.new("SurfaceGui")
-    sg.Name = "Exora3D"
+    sg.Name = "Mantis3D"
     sg.Face = Enum.NormalId.Front
     sg.Adornee = part
     sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -1497,7 +1497,7 @@ end
         local q = set[name]
         if not q then
             q = Instance.new("Part")
-            q.Name = "ExoraBody"
+            q.Name = "MantisBody"
             q.Shape = shape
             q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = true, false, false, false, false
             q.Material = Enum.Material.SmoothPlastic
@@ -1544,7 +1544,7 @@ end
             local plate = p3.BackPlate
             if not plate then
                 plate = Instance.new("Part")
-                plate.Name = "ExoraBackPlate"
+                plate.Name = "MantisBackPlate"
                 plate.Anchored, plate.CanCollide, plate.CanQuery, plate.CanTouch, plate.CastShadow = true, false, false, false, false
                 plate.Transparency = 1
                 plate.Size = Vector3.new(1, 1, 0.001)
@@ -1570,7 +1570,7 @@ end
 
 function Window:_BackCover(slab)
     local g = Instance.new("SurfaceGui")
-    g.Name = "ExoraBack"
+    g.Name = "MantisBack"
     g.Face = Enum.NormalId.Back
     g.Adornee = slab
     g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -1617,14 +1617,14 @@ function Window:SetPinned(on)
         self.Root.Position = UDim2.fromOffset(-L.Pad, -L.Pad)
         local ok, err = pcall(function() self:_Setup3D() end)
         if not ok then
-            warn("[Exora] pin failed: " .. tostring(err))
+            warn("[Mantis] pin failed: " .. tostring(err))
             self:_Teardown3D()
             return
         end
         self.Mode3D = true
         self.BaseScale = self.RES
         self.Scale.Scale = self.RES
-        Exora._Pinned3D = true
+        Mantis._Pinned3D = true
         RunHooks(true)
 
         local ch = LocalPlayer and LocalPlayer.Character
@@ -1677,7 +1677,7 @@ function Window:SetPinned(on)
         end
         SafeCall(self.OnScale, self.UserScale)
         SafeCall(self.OnSize, self.W, self.H)
-        Exora._Pinned3D = false
+        Mantis._Pinned3D = false
         RunHooks(true)
         self.Scale.Scale = self.BaseScale * 0.9
         Tween(self.Scale, 0.45, { Scale = self.BaseScale }, Enum.EasingStyle.Back)
@@ -2093,7 +2093,7 @@ function Section:_Row(kind)
     if self.OnGrow then self.OnGrow(self.H) end
     return r
 end
-local function Register(el, flag, v) if flag then Exora.Flags[flag] = v; Exora.Options[flag] = el end end
+local function Register(el, flag, v) if flag then Mantis.Flags[flag] = v; Mantis.Options[flag] = el end end
 
 local Hovered = {}
 local function WatchHover(btn, onLeave)
@@ -2110,7 +2110,7 @@ RunService.RenderStepped:Connect(function()
         if b.Parent and b.Visible then
             local ap, as = b.AbsolutePosition, b.AbsoluteSize
             inside = pos.X >= ap.X and pos.X <= ap.X + as.X and pos.Y >= ap.Y and pos.Y <= ap.Y + as.Y
-            local w = Exora._Window
+            local w = Mantis._Window
             if inside and w and not w.Visible then inside = false end
         end
         if not inside then Hovered[b] = nil; pcall(leave) end
@@ -2172,7 +2172,7 @@ function Section:Toggle(o)
         r.Value = v == true
         style(false)
         ck.Pop()
-        if o.Flag then Exora.Flags[o.Flag] = r.Value end
+        if o.Flag then Mantis.Flags[o.Flag] = r.Value end
         if not silent then SafeCall(o.Callback, r.Value) end
     end
     function r:Get() return r.Value end
@@ -2244,7 +2244,7 @@ function Section:Slider(o)
         if instant then fill.Size = UDim2.fromScale(a, 1); knob.Position = UDim2.fromScale(a, 0.5)
         else Tween(fill, 0.16, { Size = UDim2.fromScale(a, 1) }); Tween(knob, 0.16, { Position = UDim2.fromScale(a, 0.5) }) end
         r.Val.Text = fmt(v)
-        if o.Flag then Exora.Flags[o.Flag] = v end
+        if o.Flag then Mantis.Flags[o.Flag] = v end
         if not silent then SafeCall(o.Callback, v) end
     end
     function r:Get() return r.Value end
@@ -2303,7 +2303,7 @@ function Section:Dropdown(o)
         if r.Multi then r.Value = {}; for _, x in ipairs(v or {}) do r.Value[x] = true end else r.Value = v end
         show()
         if r.Refresh then r.Refresh() end
-        if o.Flag then Exora.Flags[o.Flag] = r:Get() end
+        if o.Flag then Mantis.Flags[o.Flag] = r:Get() end
         if not silent then SafeCall(o.Callback, r:Get()) end
     end
     function r:SetOptions(list) opts = list or {}; show() end
@@ -2380,7 +2380,7 @@ function Section:ColorPicker(o)
     OnTheme(function() r.Label.TextColor3 = P().Text end, r.Label)
     function r:Set(c, silent)
         r.Value = c; sw.BackgroundColor3 = c; ss.Color = c
-        if o.Flag then Exora.Flags[o.Flag] = c end
+        if o.Flag then Mantis.Flags[o.Flag] = c end
         if not silent then SafeCall(o.Callback, c) end
     end
     function r:Get() return r.Value end
@@ -2827,21 +2827,21 @@ function Window:_KeyUp(i)
     if IsClick(i) then self:_DragEnd() end
 end
 
-function Exora:SetTheme(mode)
+function Mantis:SetTheme(mode)
     Theme.Mode = mode == "Light" and "Light" or "Dark"
     RunHooks(false)
     local w = self._Window
     if w and w.HotkeysOpen then w:_HotkeysClose(); w:_HotkeysOpen() end
 end
-function Exora:SetAccent(a1, a2)
+function Mantis:SetAccent(a1, a2)
     Theme.A1, Theme.A2 = a1 or Theme.A1, a2 or Theme.A2
     for _, g in ipairs(AGrads) do if g.Parent then g.Color = ColorSequence.new(Theme.A1, Theme.A2) end end
     RunHooks(true)
     local w = self._Window
     if w then w:_HotkeyStyle() end
 end
-function Exora:SetGlow(v) Theme.Glow = math.clamp(v, 0, 1); RunHooks(true) end
-function Exora:SetOpacity(v) Theme.Opacity = math.clamp(v, 0.2, 1); RunHooks(true) end
+function Mantis:SetGlow(v) Theme.Glow = math.clamp(v, 0, 1); RunHooks(true) end
+function Mantis:SetOpacity(v) Theme.Opacity = math.clamp(v, 0.2, 1); RunHooks(true) end
 
 function Window:SetVisible(v)
     if v == self.Visible then return end
@@ -2896,7 +2896,7 @@ end
 
 local function Enc(v) if typeof(v) == "Color3" then return { __c = { v.R, v.G, v.B } } end return v end
 local function Dec(v) if type(v) == "table" and v.__c then return Color3.new(v.__c[1], v.__c[2], v.__c[3]) end return v end
-function Exora:SaveConfig(name)
+function Mantis:SaveConfig(name)
     if not writefile then return false end
     local out = {}
     for flag, el in pairs(self.Options) do if el.Get then out[flag] = Enc(el:Get()) end end
@@ -2908,7 +2908,7 @@ function Exora:SaveConfig(name)
     writefile(Assets.Folder .. "/" .. (name or "default") .. ".json", HttpService:JSONEncode(out))
     return true
 end
-function Exora:LoadConfig(name)
+function Mantis:LoadConfig(name)
     local path = Assets.Folder .. "/" .. (name or "default") .. ".json"
     if not (isfile and isfile(path)) then return false end
     local ok, data = pcall(function() return HttpService:JSONDecode(readfile(path)) end)
@@ -2917,9 +2917,9 @@ function Exora:LoadConfig(name)
     local ui, w = data.__ui, self._Window
     if ui and w then
         if ui.Zones then for k, z in pairs(ui.Zones) do w.Zones[k] = z end end
-        if ui.Theme then Exora:SetTheme(ui.Theme) end
-        Exora:SetAccent(Dec(ui.A1), Dec(ui.A2))
-        if ui.Glow then Exora:SetGlow(ui.Glow) end
+        if ui.Theme then Mantis:SetTheme(ui.Theme) end
+        Mantis:SetAccent(Dec(ui.A1), Dec(ui.A2))
+        if ui.Glow then Mantis:SetGlow(ui.Glow) end
         for _, b in ipairs(ui.Binds or {}) do
             for _, r in ipairs(w.Toggles) do if r.Section.Title .. "/" .. r.Title == b[1] then w:Bind(r, b[2]) end end
         end
@@ -3010,7 +3010,7 @@ local function Hex6(c) return string.format("#%02X%02X%02X", math.floor(c.R * 25
 
 function Window:_Hud()
     if self.Hud and self.Hud.Parent then return self.Hud end
-    self.Hud = HudGui("ExoraHUD", 9998)
+    self.Hud = HudGui("MantisHUD", 9998)
     self.HudCards = self.HudCards or {}
     local cam = workspace.CurrentCamera
     if cam then
@@ -3053,13 +3053,13 @@ function Section:Keybind(o)
         kt.Text = flash or (r.Listening and "..." or r.Key)
     end
     OnTheme(function(i) style(i) end, r.Frame)
-    local function fire() if o.Flag then Exora.Flags[o.Flag] = r.Key end; SafeCall(o.Callback, r.Active); if w.KB then w.KB.Dirty = true end end
+    local function fire() if o.Flag then Mantis.Flags[o.Flag] = r.Key end; SafeCall(o.Callback, r.Active); if w.KB then w.KB.Dirty = true end end
     function r:SetActive(v) if r.Active ~= v then r.Active = v; style(false); fire() end end
     function r:Set(key, silent)
         if typeof(key) == "EnumItem" then key = KeyNames[key.Name] or key.Name end
         r.Key = key or "None"
         style(false)
-        if o.Flag then Exora.Flags[o.Flag] = r.Key end
+        if o.Flag then Mantis.Flags[o.Flag] = r.Key end
         if not silent then SafeCall(o.Changed, r.Key) end
         if w.KB then w.KB.Dirty = true end
     end
@@ -3663,12 +3663,12 @@ function Window:Indicators(o)
     o = o or {}
     pcall(function()
         local root = (gethui and gethui()) or CoreGui
-        for _, d in ipairs(root:GetChildren()) do if string.sub(d.Name, 1, 8) == "ExoraHUD" then d:Destroy() end end
+        for _, d in ipairs(root:GetChildren()) do if string.sub(d.Name, 1, 8) == "MantisHUD" then d:Destroy() end end
     end)
     local H = setmetatable({ Win = self, Widgets = {}, List = {}, Cols = { Left = {}, Right = {} }, Toasts = {}, Conns = {}, Alive = true,
         Extra = {}, ExtraBinds = {}, Specs = {}, CDs = {}, CDOrder = {}, Scale = o.Scale or 1, S = 1,
         Title = o.Title or self.Title, Sub = o.Subtitle or self.Subtitle }, HUD)
-    H.Gui = HudGui("ExoraHUD", 9997)
+    H.Gui = HudGui("MantisHUD", 9997)
     self.HUD = H
     H:_Watermark()
     local md = H:_Box("Modules", "Left", "Modules", "cube")
@@ -3729,7 +3729,7 @@ function Window:Indicators(o)
             task.delay(0.15 + n * 0.09, function() H:Show(w.Name, true) end)
         end
     end
-    table.insert(H.Conns, RunService.RenderStepped:Connect(function(dt) if H.Alive then local ok, e = pcall(H._Step, H, math.min(dt, 0.1)); if not ok then warn("[Exora HUD] " .. tostring(e)) end end end))
+    table.insert(H.Conns, RunService.RenderStepped:Connect(function(dt) if H.Alive then local ok, e = pcall(H._Step, H, math.min(dt, 0.1)); if not ok then warn("[Mantis HUD] " .. tostring(e)) end end end))
     local drag
     table.insert(H.Conns, UserInputService.InputChanged:Connect(function(i)
         if not IsMove(i) then return end
@@ -3754,15 +3754,15 @@ function Window:Notify(o)
     if type(o) == "string" then o = { Title = o } end
     o = o or {}
     local H = self.HUD or self:Indicators({ Widgets = {} })
-    H:Notify(o.Title or "Exora", o.Text, o.Duration)
+    H:Notify(o.Title or "Mantis", o.Text, o.Duration)
     SafeCall(o.Callback)
 end
-function Exora:Notify(o)
+function Mantis:Notify(o)
     if self._Window then return self._Window:Notify(o) end
-    warn("[Exora] Notify needs a window")
+    warn("[Mantis] Notify needs a window")
 end
 
-function Exora:KeySystem(o)
+function Mantis:KeySystem(o)
     o = o or {}
     if o.Theme then Theme.Mode = o.Theme end
     if o.Accent then Theme.A1, Theme.A2 = o.Accent[1] or Theme.A1, o.Accent[2] or Theme.A2 end
@@ -3780,11 +3780,11 @@ function Exora:KeySystem(o)
         local ok, saved = pcall(function() return isfile(path) and readfile(path) end)
         if ok and saved and valid(saved) then SafeCall(o.Callback, true) return true end
     end
-    for _, n in ipairs({ "icons.png", "glow.png", "shadow.png", "exora.png" }) do Asset(n) end
+    for _, n in ipairs({ "icons.png", "glow.png", "shadow.png", "Mantis.png" }) do Asset(n) end
 
     local C = { Card = rgb(14, 13, 16), Text = rgb(236, 234, 236), Sub = rgb(150, 146, 150), Dim = rgb(108, 104, 110), Field = rgb(0, 0, 0), Red = rgb(255, 92, 92) }
-    local title = o.Title or "Exora"
-    local gui = HudGui("ExoraKey", 10000)
+    local title = o.Title or "Mantis"
+    local gui = HudGui("MantisKey", 10000)
     local result
     local back = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = gui })
     Tween(back, 0.5, { BackgroundTransparency = 0.55 })
@@ -4019,11 +4019,11 @@ function Exora:KeySystem(o)
     return result
 end
 
-local _create = Exora.CreateWindow
-function Exora:CreateWindow(o)
+local _create = Mantis.CreateWindow
+function Mantis:CreateWindow(o)
     local w = _create(self, o)
     w:_TrackMouse()
     return w
 end
 
-return Exora
+return Mantis
