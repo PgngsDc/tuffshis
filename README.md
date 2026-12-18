@@ -34,8 +34,18 @@ local Window = Mantis:CreateWindow({
     ToggleKey = Enum.KeyCode.RightShift,
 })
 
-local Main = Window:CreateTab({Title = "Main"})
-local Player = Main:CreateSection({Title = "Player settings"})
+local Main = Window:CreateTab({
+    Title = "Main",
+    Icon = "⌂",
+    Description = "Core settings and controls",
+    Search = true,
+})
+
+local Player = Main:CreateSection({
+    Title = "Player settings",
+    Description = "Adjust the example controls.",
+    Side = 1,
+})
 
 Player:AddToggle({
     Title = "Enabled",
@@ -111,7 +121,7 @@ local Window = Mantis:CreateWindow({
 
 | Method | Purpose |
 | --- | --- |
-| `Window:CreateTab({Title})` | Create a sidebar tab |
+| `Window:CreateTab({Title, Icon, Description, Search})` | Create an icon sidebar page with optional description and search |
 | `Window:CreatePage({Title})` | Alias for CreateTab |
 | `Window:SetTheme("Dark" or "Light")` | Change the theme |
 | `Window:SetAccent(Color3)` | Change the accent |
@@ -137,7 +147,11 @@ local Window = Mantis:CreateWindow({
 
 ```lua
 local Tab = Window:CreateTab({Title = "Main"})
-local Section = Tab:CreateSection({Title = "Settings"})
+local Section = Tab:CreateSection({
+    Title = "Settings",
+    Description = "Optional supporting text.",
+    Side = 1, -- 1 = left column, 2 = right column
+})
 ```
 
 ### Elements
@@ -151,6 +165,8 @@ All controls return a control object. Controls with values support:
 
 | Method | Important options |
 | --- | --- |
+Sections support `Side = 1` or `Side = 2` for a two-column page layout. A searchable page filters sections by their title and description. Icons are short text or Unicode glyphs, not image asset IDs.
+
 | `Section:AddToggle(options)` | `Title, Default, Flag, Callback` |
 | `Section:AddSlider(options)` | `Title, Min, Max, Step, Default, Flag, Callback` |
 | `Section:AddDropdown(options)` | `Title, Options, Default, Multi, Flag, Callback` |
