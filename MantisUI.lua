@@ -285,7 +285,7 @@ local Assets = {
         ["glow.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/glow-4INMRIbPErwKC8WourGwxXttO2FxTT.png",
         ["icons.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/icons-0Ce5PJRUa0seo4lIfFEQqSK82cuTRA.png",
         ["shadow.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/shadow-pTVX5f3ci20UxJLGdUHu3Wfh21WSRx.png",
-        ["Mantis.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/Mantis-lZNucH0YrBzlBUZqonNDTmJY7ehMy6.png",
+        ["Mantis.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/Mantis-transparent-UMoRkqJLWKT3HfGulUD7KdeHfQuxK7.png",
     },
     Folder = "Mantis",
     Version = "2",
