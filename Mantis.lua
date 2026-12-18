@@ -157,6 +157,7 @@ function Mantis:CreateWindow(options)
     local accentBindings = {}
     local pages = {}
     local flags = {}
+    local hotkeyBindings = {}
     local destroyed = false
     local popup = nil
 
@@ -195,6 +196,7 @@ function Mantis:CreateWindow(options)
     }, gui)
     corner(windowFrame, 12)
     bindColor(windowFrame, "BackgroundColor3", "Background")
+    local scaleObject = create("UIScale", {Scale = 1}, windowFrame)
     local windowStroke = outline(windowFrame, palette.Border, 0.2)
 
     local topbar = create("Frame", {
@@ -361,6 +363,38 @@ function Mantis:CreateWindow(options)
         windowFrame.BackgroundTransparency = 1 - opacity
     end
 
+    function window:SetSize(width, height)
+        width = math.clamp(tonumber(width) or windowFrame.AbsoluteSize.X, 460, 1800)
+        height = math.clamp(tonumber(height) or windowFrame.AbsoluteSize.Y, 330, 1200)
+        windowFrame.Size = UDim2.fromOffset(width, height)
+    end
+
+    function window:GetSize()
+        local size = windowFrame.AbsoluteSize
+        return size.X, size.Y
+    end
+
+    function window:SetScale(value)
+        scaleObject.Scale = math.clamp(tonumber(value) or 1, 0.5, 1.6)
+    end
+
+    function window:GetScale()
+        return scaleObject.Scale
+    end
+
+    function window:Bind(control, key)
+        assert(type(control) == "table" and type(control.Get) == "function" and type(control.Set) == "function",
+            "Bind expects a Mantis value control")
+        local resolved = typeof(key) == "EnumItem" and key or Enum.KeyCode[tostring(key)]
+        assert(resolved and resolved.EnumType == Enum.KeyCode, "Bind expects a valid Enum.KeyCode or key name")
+        hotkeyBindings[control] = resolved
+        return true
+    end
+
+    function window:Unbind(control)
+        hotkeyBindings[control] = nil
+    end
+
     function window:SetTitle(value)
         title.Text = tostring(value)
     end
@@ -460,6 +494,7 @@ function Mantis:CreateWindow(options)
         end
         table.clear(connections)
         table.clear(flags)
+        table.clear(hotkeyBindings)
         for flag in pairs(Mantis.Options) do
             if Mantis.Options[flag] and Mantis.Options[flag].Window == window then
                 Mantis.Options[flag] = nil
@@ -537,6 +572,12 @@ function Mantis:CreateWindow(options)
         if destroyed or processed or UserInputService:GetFocusedTextBox() then return end
         if input.KeyCode == toggleKey then
             window:Toggle()
+            return
+        end
+        for control, boundKey in pairs(hotkeyBindings) do
+            if input.KeyCode == boundKey then
+                control:Set(not control:Get())
+            end
         end
     end))
 
