@@ -288,7 +288,7 @@ local Assets = {
         ["Mantis.png"] = "https://ze3eir37t6lvzwkg.public.blob.vercel-storage.com/images/Mantis-transparent-UMoRkqJLWKT3HfGulUD7KdeHfQuxK7.png",
     },
     Folder = "Mantis",
-    Version = "3",
+    Version = "4",
     Cache = {}
 }
 Mantis.Assets = Assets
@@ -301,9 +301,10 @@ local function Asset(name)
     local ok = pcall(function()
         if not isfolder(Assets.Folder) then makefolder(Assets.Folder) end
         if not isfolder(dir) then makefolder(dir) end
-        if not isfile(path) then
+        -- Always refresh the Mantis logo so a stale or failed cached PNG cannot hide the update.
+        if name == "Mantis.png" or not isfile(path) then
             local data = game:HttpGet(Assets.URLs[name] or (Assets.BaseURL .. name))
-            if not data or #data < 64 then error("download failed") end
+            if type(data) ~= "string" or #data < 64 then error("download failed") end
             writefile(path, data)
         end
     end)
