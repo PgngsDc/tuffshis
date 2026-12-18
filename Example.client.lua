@@ -17,7 +17,7 @@ local Window = Mantis:CreateWindow({
 local Main = Window:CreateTab({Title = "Main"})
 local Player = Main:CreateSection({Title = "Player settings"})
 
-Player:AddToggle({
+local EnabledToggle = Player:AddToggle({
     Title = "Enabled",
     Default = true,
     Flag = "enabled",
@@ -25,6 +25,7 @@ Player:AddToggle({
         print("Enabled:", value)
     end,
 })
+Window:Bind(EnabledToggle, Enum.KeyCode.F)
 
 Player:AddSlider({
     Title = "Speed",
