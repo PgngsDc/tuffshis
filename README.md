@@ -173,7 +173,8 @@ Sections support `Side = 1` or `Side = 2` for a two-column page layout. A search
 | `Section:AddInput(options)` | `Title, Placeholder, Default, Flag, Callback` |
 | `Section:AddKeybind(options)` | `Title, Default, Flag, Callback` |
 | `Section:AddButton(options)` | `Title, Callback` |
-| `Section:AddColorPicker(options)` | `Title, Default, Flag, Callback` |\n| `Section:AddStatus(options)` | `Title, Text, Color`; returns `Set(text, color)` and `Get()` |\n| `Section:AddProgress(options)` | `Title, Default, Callback`; returns `Set(number)` and `Get()` |\n| `Section:AddKeyGate(options)` | `Title, Description, Placeholder, ButtonText, Verify, OnSuccess, OnFailure`; returns `GetKey()`, `IsVerified()`, `SetStatus()`, and `Reset()` |
+| `Section:AddColorPicker(options)` | `Title, Default, Flag, Callback` |
+| `Section:AddStatus(options)` | `Title, Text, Color`; returns `Set(text, color)` and `Get()` |\n| `Section:AddProgress(options)` | `Title, Default, Callback`; returns `Set(number)` and `Get()` |\n| `Section:AddKeyGate(options)` | `Title, Description, Placeholder, ButtonText, Verify, OnSuccess, OnFailure`; returns `GetKey()`, `IsVerified()`, `SetStatus()`, and `Reset()` |
 | `Section:AddLabel(text)` | Plain text |
 | `Section:AddParagraph({Title, Content})` | Heading and wrapped body |
 | `Section:AddDivider()` | Horizontal separator |
@@ -181,8 +182,6 @@ Sections support `Side = 1` or `Side = 2` for a two-column page layout. A search
 Dropdowns accept `Multi = true` to store a list of selected values. Use `dropdown:SetOptions(newOptions, optionalDefault)` to replace the available options.
 
 The color control cycles through a small set of built-in accent presets. It is not a free-form color wheel.
-
-#
 
 ### Key gate integration
 
