@@ -163,10 +163,10 @@ All controls return a control object. Controls with values support:
 - `control.Value` to read the current value.
 - `Flag = "unique_name"` to register the value in `Mantis.Flags`, `Mantis.Options`, and `Window.Flags`.
 
-| Method | Important options |
-| --- | --- |
 Sections support `Side = 1` or `Side = 2` for a two-column page layout. A searchable page filters sections by their title and description. Icons are short text or Unicode glyphs, not image asset IDs.
 
+| Method | Important options |
+| --- | --- |
 | `Section:AddToggle(options)` | `Title, Default, Flag, Callback` |
 | `Section:AddSlider(options)` | `Title, Min, Max, Step, Default, Flag, Callback` |
 | `Section:AddDropdown(options)` | `Title, Options, Default, Multi, Flag, Callback` |
@@ -174,7 +174,9 @@ Sections support `Side = 1` or `Side = 2` for a two-column page layout. A search
 | `Section:AddKeybind(options)` | `Title, Default, Flag, Callback` |
 | `Section:AddButton(options)` | `Title, Callback` |
 | `Section:AddColorPicker(options)` | `Title, Default, Flag, Callback` |
-| `Section:AddStatus(options)` | `Title, Text, Color`; returns `Set(text, color)` and `Get()` |\n| `Section:AddProgress(options)` | `Title, Default, Callback`; returns `Set(number)` and `Get()` |\n| `Section:AddKeyGate(options)` | `Title, Description, Placeholder, ButtonText, Verify, OnSuccess, OnFailure`; returns `GetKey()`, `IsVerified()`, `SetStatus()`, and `Reset()` |
+| `Section:AddStatus(options)` | `Title, Text, Color`; returns `Set(text, color)` and `Get()` |
+| `Section:AddProgress(options)` | `Title, Default, Callback`; returns `Set(number)` and `Get()` |
+| `Section:AddKeyGate(options)` | `Title, Description, Placeholder, ButtonText, Verify, OnSuccess, OnFailure`; returns `GetKey()`, `IsVerified()`, `SetStatus()`, and `Reset()` |
 | `Section:AddLabel(text)` | Plain text |
 | `Section:AddParagraph({Title, Content})` | Heading and wrapped body |
 | `Section:AddDivider()` | Horizontal separator |
